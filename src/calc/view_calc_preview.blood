@@ -12,12 +12,12 @@ priv fn calc_preview_text(
 ) needs { TextMeasure } {
     let room = r.w - 2.0
     let face = weight.to_u64()
-    let width = view_text_w(text, CALC_TYPE, face)
+    let width = view_text_w_lang(vs.lang, text, CALC_TYPE, face)
     let size = CALC_TYPE
     if width > room {
         size = std.num.max(TYPE_HERO, (CALC_TYPE * room / width).floor())
-        while size > TYPE_HERO && view_text_w(text, size, face) > room { size = size - 1.0 }
-        if view_text_w(text, size, face) > room {
+        while size > TYPE_HERO && view_text_w_lang(vs.lang, text, size, face) > room { size = size - 1.0 }
+        if view_text_w_lang(vs.lang, text, size, face) > room {
             // Prefer two complete lines at a natural break over cutting through a number.
             let cut: u64 = 0
             for i: u64 in 0..text.len() {
@@ -29,7 +29,7 @@ priv fn calc_preview_text(
             if cut > 0 && cut + 1 < text.len() {
                 let a = text[0..cut]
                 let b = text[(cut + 1)..text.len()]
-                if view_text_w(a, size, face) <= room && view_text_w(b, size, face) <= room {
+                if view_text_w_lang(vs.lang, a, size, face) <= room && view_text_w_lang(vs.lang, b, size, face) <= room {
                     let line = r.with_h(ROW_ICON_SIZE).offset(0.0, r.h * 0.5)
                     view_ink_text(mut vs, line.offset(0.0, -line.h), clip, a, size, weight, 1 | ov, ink, state)
                     view_ink_text(mut vs, line, clip, b, size, weight, 1 | ov, ink, state)
@@ -37,7 +37,7 @@ priv fn calc_preview_text(
                 }
             }
             let tail = text[utf8_floor(text, text.len() - std.num.min(text.len() / 3, 10))..text.len()]
-            let head = view_fit_text(text, room - view_text_w(tail, size, face), size, face)
+            let head = view_fit_text_lang(vs.lang, text, room - view_text_w_lang(vs.lang, tail, size, face), size, face)
             view_ink_text(mut vs, r, clip, "$head$tail", size, weight, 1 | ov, ink, state)
             return ()
         }

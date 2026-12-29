@@ -265,8 +265,38 @@ priv fn cmd_slug(action: SystemAction) -> str {
 
 pub struct CmdText { pub title: str, pub subtitle: str, pub keywords: str, pub symbol: str }
 
+
+/// Only non-ASCII tokens from Chinese copy join the command's keyword index, so English queries
+/// never match a Latin brand token that happened to sit inside a translated sentence.
+priv fn zh_search_tokens(title: str, subtitle: str) -> str {
+    let out = ""
+    zh_push_tokens(mut out, title)
+    zh_push_tokens(mut out, subtitle)
+    out
+}
+
+priv fn zh_push_tokens(mut out: str, src: str) {
+    for tok in std.text.split_whitespace(std.text.lower(src)) {
+        let has_zh = false
+        for i: u64 in 0..tok.len() {
+            if tok.byte(i) >= 128 { has_zh = true }
+        }
+        if has_zh {
+            if out.len() > 0 { out.push(" ") }
+            out.push(tok)
+        }
+    }
+}
+
 priv fn cmd_make_with_support(action: SystemAction, support: PlatformSupport, text: CmdText) -> SystemCmd {
-    let kws = split_query_terms(std.text.lower(text.keywords))
+    // Chinese display copy doubles as hidden search keywords so a Chinese query finds the command
+    // while titles, shortcuts and action identifiers stay untouched.
+    let kws_text = text.keywords.clone()
+    let zh_title = i18n_tr(UiLang.Zh, text.title)
+    let zh_sub = i18n_tr(UiLang.Zh, text.subtitle)
+    let extra = zh_search_tokens(zh_title, zh_sub)
+    if extra.len() > 0 { kws_text = "$kws_text $extra" }
+    let kws = split_query_terms(std.text.lower(kws_text))
     let ws: Vec<u64> = []
     for kw in kws { ws.push(compute_word_starts(kw)) }
     SystemCmd {
@@ -279,7 +309,7 @@ priv fn cmd_make_with_support(action: SystemAction, support: PlatformSupport, te
         run_label: if action is SystemAction.KeepAwake { keep_awake_action(false) } else { "" },
         ws_mask: compute_word_starts(text.title),
         subtitle: text.subtitle.clone(),
-        keywords_lower: std.text.lower(text.keywords),
+        keywords_lower: std.text.lower(kws_text),
         kws_lower: kws,
         kws_ws: ws,
         symbol: text.symbol.clone(),

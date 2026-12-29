@@ -176,12 +176,12 @@ priv fn view_emit_stock_card(
     }
 
     let comp_name = if row.answer_from.len() > 0 { row.answer_from.clone() } else { q.symbol.clone() }
-    let name_w = std.num.min(view_text_w(comp_name, 20.0, 2) + 4.0, 340.0)
+    let name_w = std.num.min(view_text_w_lang(vs.lang, comp_name, 20.0, 2) + 4.0, 340.0)
     view_ink_text(mut vs, ui.Rect { x: lx, y: card.y + 18.0, w: name_w, h: 25.0 }, clip, comp_name, 20.0, 2, 0, Ink.Title, State.Selected)
 
     let sym_txt = if q.symbol.len() > 0 { q.symbol.clone() } else { row.kind_label.clone() }
     if sym_txt.len() > 0 {
-        let sym_w = view_text_w(sym_txt, TYPE_MICRO, 2) + 14.0
+        let sym_w = view_text_w_lang(vs.lang, sym_txt, TYPE_MICRO, 2) + 14.0
         let sym_r = ui.Rect { x: lx + name_w + 8.0, y: card.y + 21.0, w: sym_w, h: 19.0 }
         stock_emit_quiet_pill(mut vs, sym_r, clip, sym_txt, Ink.Quiet, GlassTone.ChipActive)
         if q.exchange.len() > 0 {
@@ -199,7 +199,7 @@ priv fn view_emit_stock_card(
     } else {
         Ink.Quiet
     }
-    let delta_w = std.num.min(view_text_w(delta_s, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM.to_u64()) + 4.0, 300.0)
+    let delta_w = std.num.min(view_text_w_lang(vs.lang, delta_s, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM.to_u64()) + 4.0, 300.0)
     let tinted = ready && (is_up || is_dn)
     let delta_x: f32 = if tinted { lx + 9.0 } else { lx }
     if tinted {

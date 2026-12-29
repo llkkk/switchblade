@@ -448,7 +448,7 @@ priv fn app_tr_handle_key(mut st: LauncherState, host: HostHandle, key: u32, mod
 }
 
 priv fn app_tr_handle_click(mut st: LauncherState, host: HostHandle, px: f32, py: f32, mods: u32, now_ns: u64) needs { AppServices, std.sys.Clock } {
-    let hit = hit_test_tr_control(st.live.translator, px, py)
+    let hit = hit_test_tr_control_lang(st.live.translator, px, py, st.lang)
     let act = match hit {
         .Some(TrControl.Source) => RowActionKind.TranslatePickSource
         .Some(TrControl.Target) => RowActionKind.TranslatePickTarget

@@ -462,9 +462,9 @@ priv fn rolling_number_measured(mut vs: LauncherViewState, box: ui.Rect, clip: u
     let digit = metrics.digit
     let point = metrics.point
     let comma = metrics.comma
-    let unit_w = if unit.len() == 0 { 0.0 } else { view_text_w(unit, size, face) }
+    let unit_w = if unit.len() == 0 { 0.0 } else { view_text_w_lang(vs.lang, unit, size, face) }
     let length = std.num.max(cut, roll.reach)
-    let sign_w = if sign.len() == 0 { 0.0 } else { view_text_w(sign, size, face) }
+    let sign_w = if sign.len() == 0 { 0.0 } else { view_text_w_lang(vs.lang, sign, size, face) }
     let width = unit_w + sign_w
     for i: u64 in 0..length {
         let col = roll.columns[i]

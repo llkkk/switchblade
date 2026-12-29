@@ -19,9 +19,9 @@ priv fn view_ql_app_button(mut vs: LauncherViewState, app: OpenWithApp, clip: ui
     let missing = !app.is_default && app.app_path.len() == 0
     let label_x = icon.right() + PAD_INNER
     let end_x = arrow.x - PAD_INNER
-    let note_w = if missing { view_text_w("Not installed", TYPE_CHIP, 0) + PAD_INNER } else { 0.0 }
+    let note_w = if missing { view_text_w_lang(vs.lang, "Not installed", TYPE_CHIP, 0) + PAD_INNER } else { 0.0 }
     let label = ui.Rect.new(label_x, icon.y, end_x - label_x - note_w, icon.h)
-    view_text(mut vs, label, clip, view_fit_text(app.name, label.w, TYPE_LABEL, 0), size: TYPE_LABEL, ink: Ink.Title)
+    view_text(mut vs, label, clip, view_fit_text_lang(vs.lang, app.name, label.w, TYPE_LABEL, 0), size: TYPE_LABEL, ink: Ink.Title)
     if missing {
         view_text(mut vs, ui.Rect.new(end_x - note_w, icon.y, note_w, icon.h), clip, "Not installed", size: TYPE_CHIP, align: 2, ink: Ink.Warn)
     }
@@ -36,21 +36,21 @@ priv fn view_ql_app_row(mut vs: LauncherViewState, p: QuicklinkAppPicker, idx: u
     }
     let detail = ql_picker_location(p, idx)
     let label = ui.Rect.new(ROW_TEXT_X, ry + 8.0, check.x - ROW_TEXT_X - PAD_INNER, 20.0)
-    let name_w = if detail.len() > 0 { std.num.min(label.w * 0.5, view_text_w(app.name, TYPE_ROW, 0) + PAD_INNER) } else { label.w }
-    view_text(mut vs, label.with_w(name_w), clip, view_fit_text(app.name, name_w, TYPE_ROW, 0), size: TYPE_ROW, ink: if selected { Ink.Title } else { Ink.Text })
+    let name_w = if detail.len() > 0 { std.num.min(label.w * 0.5, view_text_w_lang(vs.lang, app.name, TYPE_ROW, 0) + PAD_INNER) } else { label.w }
+    view_text(mut vs, label.with_w(name_w), clip, view_fit_text_lang(vs.lang, app.name, name_w, TYPE_ROW, 0), size: TYPE_ROW, ink: if selected { Ink.Title } else { Ink.Text })
     if detail.len() > 0 {
         let (_, location) = label.split_left(name_w, PAD_INNER)
-        view_text(mut vs, location, clip, view_fit_text(detail, location.w, TYPE_UI, 0), size: TYPE_UI, align: 2, ink: Ink.Quiet)
+        view_text(mut vs, location, clip, view_fit_text_lang(vs.lang, detail, location.w, TYPE_UI, 0), size: TYPE_UI, align: 2, ink: Ink.Quiet)
     }
 }
 
 priv fn render_ql_picker(mut vs: LauncherViewState, st: LauncherState, scroll_y: f32, clip: ui.Rect) needs { TextMeasure } {
     let p = st.overlay.ql_editor.picker
     let (lo, hi) = ti_sel_range(p.query, p.cursor, p.anchor)
-    vs.query_caret_x = view_text_w(p.query[0..p.cursor], TYPE_SEARCH, 0)
-    vs.query_sel_x0 = view_text_w(p.query[0..lo], TYPE_SEARCH, 0)
-    vs.query_sel_x1 = view_text_w(p.query[0..hi], TYPE_SEARCH, 0)
-    view_emit_mode_header(mut vs, p.query, view_text_w(p.query, TYPE_SEARCH, 0), "Search applications…", 0.0, SearchInputOptions {}, clip)
+    vs.query_caret_x = view_text_w_lang(vs.lang, p.query[0..p.cursor], TYPE_SEARCH, 0)
+    vs.query_sel_x0 = view_text_w_lang(vs.lang, p.query[0..lo], TYPE_SEARCH, 0)
+    vs.query_sel_x1 = view_text_w_lang(vs.lang, p.query[0..hi], TYPE_SEARCH, 0)
+    view_emit_mode_header(mut vs, p.query, view_text_w_lang(vs.lang, p.query, TYPE_SEARCH, 0), "Search applications…", 0.0, SearchInputOptions {}, clip)
     let lv = ql_picker_viewport(p)
     let hints: Vec<FooterHint> = [FooterHint { label: "Cancel", keys: ["⎋"] }]
     if lv.count == 0 {

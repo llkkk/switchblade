@@ -23,7 +23,7 @@ priv const SETTINGS_PW_CLEAR_W: f32 = 72.0
 /// light under the pointer. While a filter is active the rows come from every section, so no tab is lit.
 priv fn view_emit_settings_tabs(mut vs: LauncherViewState, s: SettingsSnapshot) needs { TextMeasure } {
     let strip = settings_tab_strip_rect()
-    layout_settings_tabs(mut vs.settings_tabs, s.tabs, s.tab, strip)
+    layout_settings_tabs_lang(mut vs.settings_tabs, s.tabs, s.tab, strip, vs.lang)
     for i: u64 in 0..vs.settings_tabs.len() {
         let tab = vs.settings_tabs[i]
         if tab.hit.w == 0.0 { continue }
@@ -119,11 +119,11 @@ priv fn view_emit_settings_edit(mut vs: LauncherViewState, r: ui.Rect, shown: st
         view_text(mut vs, line, text_clip, placeholder, size: TYPE_LABEL, ink: Ink.Faint)
         view_fill(mut vs, caret.offset(-2.0, 0.0), text_clip, 0.75, view_glass_themed(vs.th, GlassTone.Caret))
     } else {
-        let full_w = view_text_w(shown, TYPE_LABEL, 0)
-        let x = if cursor == shown.len() { full_w } else { view_text_w(shown[0..cursor].clone(), TYPE_LABEL, 0) }
+        let full_w = view_text_w_lang(vs.lang, shown, TYPE_LABEL, 0)
+        let x = if cursor == shown.len() { full_w } else { view_text_w_lang(vs.lang, shown[0..cursor].clone(), TYPE_LABEL, 0) }
         let sx = ti_scroll_x(full_w, x, line.w)
         if anchor != cursor {
-            let ax = view_text_w(shown[0..anchor].clone(), TYPE_LABEL, 0)
+            let ax = view_text_w_lang(vs.lang, shown[0..anchor].clone(), TYPE_LABEL, 0)
             let left = std.num.min(x, ax)
             view_fill(mut vs, line.offset(left - sx - 1.0, 0.0).with_w(std.num.max(x, ax) - left + 2.0), text_clip, 3.0, view_glass_themed(vs.th, GlassTone.AccentFill))
         }

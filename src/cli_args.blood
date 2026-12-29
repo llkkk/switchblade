@@ -4,6 +4,8 @@ namespace switchblade
 pub struct CliOptions {
     pub start_hidden: bool = false
     pub resident: bool = false
+    /// `--lang zh-CN` (or `en`): UI language; empty falls back to `SWITCHBLADE_LANG`, then English.
+    pub lang: str = ""
     pub cli_hotkey: SummonHotkey = SummonHotkey.Auto
     pub custom_roots: Vec<str> = []
     pub glass_preset: u64 = 0
@@ -92,6 +94,7 @@ pub const CLI_USAGE: str = "usage: switchblade [flag...] [switchblade://...]
 
   --show, --toggle             show or toggle the running panel, or start visible
   --hidden, --background       start hidden; the hotkey summons the panel
+  --lang CODE                  UI language: zh-CN for Simplified Chinese, en for English (or SWITCHBLADE_LANG)
   --hotkey opt+space|cmd+space prefer this summon hotkey (Windows: alt+space or ctrl+space, default alt+space)
   --root DIR                   index files under DIR (repeat for multiple folders)
   --glass PRESET               start on a glass preset, airiest to densest: mist, dusk, obsidian,
@@ -208,7 +211,7 @@ priv fn cli_takes_value(a: str) -> bool {
         "--dev-session" | "--shader-dir" => true,
         "--headless-render" | "--png-main" | "--headless-query" | "--headless-downs" => true,
         "--headless-actions-query" | "--headless-card" | "--headless-timers" | "--headless-monitor" | "--headless-camera-scan" | "--widgets" | "--headless-ticks" | "--accent" | "--icon" | "--onboarding-step" | "--headless-confetti" | "--confetti-seed" => true,
-        "--settings-tab" | "--settings-page" | "--weather-units" | "--headless-weather" | "--fallbacks" => true,
+        "--settings-tab" | "--settings-page" | "--weather-units" | "--headless-weather" | "--fallbacks" | "--lang" => true,
         _ => false,
     }
 }
@@ -227,6 +230,10 @@ pub fn parse_cli(args: Vec<str>) -> CliOptions {
         else if a == "--hidden" || a == "--background" { opts.start_hidden = true }
         else if a == "--show" || a == "--toggle" { opts.start_hidden = false }
         else if a == "--resident" { opts.resident = true }
+        else if a == "--lang" {
+            opts.lang = args[i + 1].clone()
+            i = i + 1
+        }
         else if a == "--bench" { opts.bench = true }
         else if a == "--bench-summon" { opts.bench_summon = true }
         else if a == "--bench-json" { opts.bench_json = true }

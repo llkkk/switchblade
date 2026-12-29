@@ -304,7 +304,7 @@ priv fn app_dict_handle_click(mut st: LauncherState, host: HostHandle, px: f32, 
         return ()
     }
     let syn_n = dict_syn_total(st.dict.entry)
-    let tab_opt = hit_test_dict_tab(px, py, syn_n)
+    let tab_opt = hit_test_dict_tab_lang(st.lang, px, py, syn_n)
     if tab_opt is .Some(tab) {
         st.dict.tab = tab
         st.scroll_y = 0.0

@@ -155,7 +155,7 @@ priv fn view_emit_weather_daily(mut vs: LauncherViewState, w: WeatherState, full
     for i: u64 in 0..dn {
         week_min = std.num.min(week_min, weather_scale_temp(w.daily[i].lo_x10, w.units))
         week_max = std.num.max(week_max, weather_scale_temp(w.daily[i].hi_x10, w.units))
-        let tw = view_text_w(weather_fmt_deg(weather_round_x10(w.daily[i].hi_x10)), TYPE_LABEL, WEIGHT_TABULAR_MEDIUM.to_u64())
+        let tw = view_text_w_lang(vs.lang, weather_fmt_deg(weather_round_x10(w.daily[i].hi_x10)), TYPE_LABEL, WEIGHT_TABULAR_MEDIUM.to_u64())
         hi_w = std.num.max(hi_w, tw)
     }
     let span = if week_max > week_min { (week_max - week_min).to_f32() } else { 100.0 }
@@ -170,10 +170,11 @@ priv fn view_emit_weather_daily(mut vs: LauncherViewState, w: WeatherState, full
         if ty >= full_clip.bottom() { break () }
         let st_role = if today { State.Selected } else { State.Rest }
         view_ink_text(mut vs, ui.Rect { x: SPINE_X, y: ty, w: 56.0, h: 18.0 }, full_clip, d.day_label, TYPE_LABEL, if today { 2 } else { 1 }, 0, if today { Ink.Title } else { Ink.Text }, st_role)
-        let (ddesc, dsym, d_ink) = weather_cond_info(d.code, true)
+        let (ddesc_raw, dsym, d_ink) = weather_cond_info(d.code, true)
+        let ddesc = wx_desc_shown(vs.lang, ddesc_raw)
         let tint = if vs.th.mode is Theme.Dark { IconTint.Native } else { IconTint.Role { ink: d_ink, state: State.Rest } }
         view_emit_icon(mut vs, ui.Rect { x: SPINE_X + 66.0, y: ty + 1.0, w: 16.0, h: 16.0 }, full_clip, dsym, ICON_SF_SYMBOL, 1, 13.0, tint)
-        let cond_txt = view_fit_text(ddesc, 190.0, TYPE_UI, 0)
+        let cond_txt = view_fit_text_lang(vs.lang, ddesc, 190.0, TYPE_UI, 0)
         view_ink_text(mut vs, ui.Rect { x: SPINE_X + 92.0, y: ty, w: 190.0, h: 18.0 }, full_clip, cond_txt, TYPE_UI, 0, 0, Ink.Quiet, State.Rest)
         if d.precip_pct >= 20 {
             view_ink_text(mut vs, ui.Rect { x: bar_x - WX_BAR_GAP - 40.0 - WX_BAR_GAP - 38.0, y: ty, w: 38.0, h: 18.0 }, full_clip, "${d.precip_pct}%", TYPE_UI, WEIGHT_TABULAR, 2, Ink.AccentSoft, State.Rest)
@@ -227,23 +228,23 @@ priv fn view_emit_weather_suggestions(mut vs: LauncherViewState, sg: WeatherSugg
         let ty = row.y + (row.h - 18.0) * 0.5
         let detail = item.detail()
         if detail.len() > 0 {
-            let raw_name_w = view_text_w(item.name, TYPE_LABEL, 1)
-            let raw_det_w = view_text_w(detail, TYPE_UI, 0)
+            let raw_name_w = view_text_w_lang(vs.lang, item.name, TYPE_LABEL, 1)
+            let raw_det_w = view_text_w_lang(vs.lang, detail, TYPE_UI, 0)
             let name_max = if raw_name_w + gap + raw_det_w + 4.0 <= avail {
                 raw_name_w + 2.0
             } else {
                 std.num.max(avail * 0.52, avail - gap - raw_det_w)
             }
-            let name_txt = view_fit_text(item.name, name_max, TYPE_LABEL, 1)
-            let name_w = std.num.min(name_max, view_text_w(name_txt, TYPE_LABEL, 1) + 2.0)
+            let name_txt = view_fit_text_lang(vs.lang, item.name, name_max, TYPE_LABEL, 1)
+            let name_w = std.num.min(name_max, view_text_w_lang(vs.lang, name_txt, TYPE_LABEL, 1) + 2.0)
             view_text(mut vs, ui.Rect.new(text_x, ty, name_w, 18.0), box, name_txt, size: TYPE_LABEL, weight: 1, align: RUN_OV, ink: if sel { Ink.Title } else { Ink.Text }, state: st_role)
             let det_max = std.num.max(avail - name_w - gap, 0.0)
             if det_max > 24.0 {
-                let det_txt = view_fit_text(detail, det_max - 2.0, TYPE_UI, 0)
+                let det_txt = view_fit_text_lang(vs.lang, detail, det_max - 2.0, TYPE_UI, 0)
                 view_text(mut vs, ui.Rect.new(text_r - det_max, ty, det_max, 18.0), box, det_txt, size: TYPE_UI, weight: 0, align: 2 | RUN_OV, ink: if sel { Ink.Text } else { Ink.Quiet }, state: st_role)
             }
         } else {
-            let name_txt = view_fit_text(item.name, avail, TYPE_LABEL, 1)
+            let name_txt = view_fit_text_lang(vs.lang, item.name, avail, TYPE_LABEL, 1)
             view_text(mut vs, ui.Rect.new(text_x, ty, avail, 18.0), box, name_txt, size: TYPE_LABEL, weight: 1, align: RUN_OV, ink: if sel { Ink.Title } else { Ink.Text }, state: st_role)
         }
     }
@@ -312,7 +313,7 @@ priv fn view_join_pill(mut vs: LauncherViewState, rect: ui.Rect, clip: ui.Rect, 
     let ink = if active { Ink.Title } else { Ink.Text }
     let st = if hov { State.Selected } else { State.Rest }
     if has_app || has_sym {
-        let lw = view_text_w(label, TYPE_CHIP, 1)
+        let lw = view_text_w_lang(vs.lang, label, TYPE_CHIP, 1)
         let isz: f32 = if has_app { 14.0 } else { 12.0 }
         let gap: f32 = 5.0
         let sx = rect.x + (rect.w - (isz + gap + lw)) * 0.5
@@ -370,7 +371,7 @@ priv fn view_emit_sched_subtitle(mut vs: LauncherViewState, ev: ScheduleEvent, r
         let sub_s = if ev.cal_name.len() > 0 { "$tr · ${ev.cal_name}" } else { tr }
         view_ink_text(mut vs, r, clip, sub_s, TYPE_CHIP, WEIGHT_TABULAR, 0, ink, State.Rest)
     } else {
-        let tr_w = view_text_w(tr, TYPE_CHIP, WEIGHT_TABULAR.to_u64())
+        let tr_w = view_text_w_lang(vs.lang, tr, TYPE_CHIP, WEIGHT_TABULAR.to_u64())
         view_ink_text(mut vs, r.with_w(tr_w + 2.0), clip, tr, TYPE_CHIP, WEIGHT_TABULAR, 0, ink, State.Rest)
         // Centred on the digits' cap height plus a half point toward the x-height, so the square
         // sits optically mid-line between "4:46 PM" and "Engineering".

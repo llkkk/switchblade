@@ -684,7 +684,7 @@ priv fn ui_emit_mode_elements(
                     ref_id: "tab:$tslug",
                     role: UiRole.Tab,
                     label: dict_tab_label(tab),
-                    rect: dict_tab_rect(ti, syn_n),
+                    rect: dict_tab_rect_lang(st.lang, ti, syn_n),
                     selected: st.dict.tab == tab,
                 })
             }

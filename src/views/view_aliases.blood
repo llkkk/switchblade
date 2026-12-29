@@ -13,12 +13,15 @@ priv fn view_emit_alias_title(
     let ov: u8 = if (layer & ui.QUAD_OVERLAY) != 0 { RUN_OV } else { 0 }
     let state = if selected { State.Selected } else { State.Rest }
     let room = std.num.max(right - x - ALIAS_GAP, 0.0)
-    let badge_w = if alias.len() > 0 { view_text_w(alias, TYPE_CHIP, 1) + 2.0 * PAD_INNER } else { 0.0 }
+    let badge_w = if alias.len() > 0 { view_text_w_lang(vs.lang, alias, TYPE_CHIP, 1) + 2.0 * PAD_INNER } else { 0.0 }
     let show = badge_w > 0.0 && room >= badge_w + ALIAS_GAP + 80.0
     let limit = std.num.min(title_limit, if show { room - badge_w - ALIAS_GAP } else { room })
-    let natural = view_text_w(title, TYPE_ROW, 0)
-    let text = if natural > limit { view_fit_text(title, limit, TYPE_ROW, 0) } else { title.clone() }
-    let w = if natural > limit { view_text_w(text, TYPE_ROW, 0) } else { natural }
+    let localized = vs.lang is UiLang.Zh && i18n_has_zh(title)
+    let base_title = if localized { i18n_tr(vs.lang, title) } else { title.clone() }
+    let mask = if localized { 0u64 } else { mask }
+    let natural = view_text_w_lang(vs.lang, base_title, TYPE_ROW, 0)
+    let text = if natural > limit { view_fit_text_lang(vs.lang, base_title, limit, TYPE_ROW, 0) } else { base_title }
+    let w = if natural > limit { view_text_w_lang(vs.lang, text, TYPE_ROW, 0) } else { natural }
     let cy = ry + ROW_H * 0.5
     let r = ui.Rect { x, y: cy - 10.5, w: w + 4.0, h: 21.0 }
     if mask != 0 {
@@ -91,14 +94,14 @@ priv fn alias_field(mut vs: LauncherViewState, ed: AliasEditorState, lay: PopLay
     view_text(mut vs, line, clip, shown, size: TYPE_LABEL, align: RUN_OV, ink: if empty { Ink.Faint } else { Ink.Title })
     if ed.note.len() > 0 {
         let note = lay.place(POP_SPINE_X, POP_INPUT_H + POP_ROW_H + POP_PAD, r.w, 20.0)
-        view_text(mut vs, note, clip, view_fit_text(ed.note, note.w, TYPE_UI, 0), size: TYPE_UI, align: RUN_OV, ink: Ink.Warn)
+        view_text(mut vs, note, clip, view_fit_text_lang(vs.lang, ed.note, note.w, TYPE_UI, 0), size: TYPE_UI, align: RUN_OV, ink: Ink.Warn)
     }
 }
 
 priv fn view_emit_alias_editor(mut vs: LauncherViewState, ed: AliasEditorState, lay: PopLayout, clip: ui.Rect) needs { TextMeasure } {
     let editing = ed.current.len() > 0
     let label = if editing { "Edit Alias" } else { "Set Alias" }
-    let w = view_text_w(label, TYPE_CHIP, 1) + 2.0
+    let w = view_text_w_lang(vs.lang, label, TYPE_CHIP, 1) + 2.0
     let pw = lay.w
     let status = lay.place(pw - POP_SPINE_X - w, (POP_INPUT_H - 20.0) * 0.5, w, 20.0)
     view_text(mut vs, status, clip, label, size: TYPE_CHIP, weight: 1, align: 2 | RUN_OV, ink: Ink.Quiet)

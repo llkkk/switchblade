@@ -364,6 +364,21 @@ pub fn WeatherState.prefs_tsv(w: WeatherState) -> str {
     out
 }
 
+/// Display copy for a weather condition when "Clear" must read as fair skies rather than the
+/// generic Clear button.
+pub fn wx_desc_shown(lang: UiLang, desc: str) -> str {
+    if lang is UiLang.Zh {
+        match desc {
+            "Clear" => return "晴",
+            "Mostly Clear" => return "晴间少云",
+            "Freezing Rain" => return "冻雨",
+            "Conditions" => return "天气状况",
+            _ => ()
+        }
+    }
+    desc.clone()
+}
+
 /// Map WMO weather code + day/night to (description, SF Symbol name, RGB accent).
 priv fn weather_cond_info(code: u16, is_day: bool) -> (str, str, Ink) {
     if code == 0 {

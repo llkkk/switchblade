@@ -1,0 +1,443 @@
+/// User-interface localization: the active UI language, the exact English-to-Simplified-Chinese
+/// table (`zh_table*.blood`), and the pattern rules for interpolated status text. Translation runs
+/// at the presentation boundary, so commands, search keywords, shortcuts, variables and protocol
+/// values keep their original identifiers while every rendered surface reads in the chosen language.
+namespace switchblade
+
+@derive(Eq, Copy)
+pub enum UiLang {
+    En,
+    Zh
+}
+
+/// Parse a language code or name (`zh-CN`, `zh_CN`, `zh-Hans`, `cn`, `chinese`, `中文`) into a UI
+/// language. Anything unknown stays English so existing behavior never changes by accident.
+pub fn ui_lang_from_code(raw: str) -> UiLang {
+    let code = std.text.lower(std.text.trim(raw))
+    if code == "zh" || code == "zh-cn" || code == "zh_cn" || code == "zh-hans" || code == "zh-sg"
+        || code == "cn" || code == "chinese" || code == "中文" || code == "简体中文" {
+        UiLang.Zh
+    } else {
+        UiLang.En
+    }
+}
+
+/// Resolve the startup language from an explicit `--lang` value, then `SWITCHBLADE_LANG`, else English.
+pub fn ui_lang_resolve(cli_lang: str, env_lang: str) -> UiLang {
+    let chosen = if cli_lang.len() > 0 { cli_lang } else { env_lang }
+    if chosen.len() == 0 { UiLang.En } else { ui_lang_from_code(chosen) }
+}
+
+/// True when the exact table has a Chinese rendering for `s`.
+pub fn i18n_has_zh(s: str) -> bool {
+    zh_exact(s) is .Some
+}
+
+/// Translate one UI string to `lang`. Exact copy comes from the curated table; dynamic status
+/// lines fall through to `zh_pattern`; everything else (user content, symbols, names) is unchanged.
+pub fn i18n_tr(lang: UiLang, s: str) -> str {
+    if lang is UiLang.Zh {
+        if zh_exact(s) is .Some(v) { return v }
+        if zh_pattern(s) is .Some(v) { return v }
+    }
+    s.clone()
+}
+
+/// Translate and measure in one step: views size a label in the same language they draw it.
+pub fn i18n_width(lang: UiLang, txt: str, size_pt: f32, weight: u64) -> f32 needs { TextMeasure } {
+    let shown = i18n_tr(lang, txt)
+    view_text_w(shown, size_pt, weight)
+}
+
+/// Interpolated status lines built at runtime (`N results`, `Files · N`, toasts). Numeric values,
+/// names, paths, shortcuts and symbols stay verbatim.
+pub fn zh_pattern(s: str) -> Option<str> {
+    let n = s.len()
+    // "A · B": translate each translatable segment and keep the separator and untouched parts.
+    if s.contains(" · ") {
+        let parts = s.split(" · ")
+        if parts.len() > 1 {
+            let out = ""
+            let any = false
+            for i: u64 in 0..parts.len() {
+                if i > 0 { out.push(" · ") }
+                let p = zh_piece(parts[i])
+                if p is .Some(v) {
+                    out.push(v)
+                    any = true
+                } else {
+                    out.push(parts[i])
+                }
+            }
+            if any { return .Some(out) }
+        }
+    }
+    zh_piece(s)
+}
+
+priv fn zh_piece(s: str) -> Option<str> {
+    if zh_exact(s) is .Some(v) { return .Some(v) }
+    let n = s.len()
+    // "<N> results" / "1 result", "N items", counts
+    if s.ends_with(" results") || s.ends_with(" result") {
+        let cut: u64 = if s.ends_with(" results") { 8 } else { 7 }
+        if n > cut {
+            let head = s[0..(n - cut)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 个结果") }
+        }
+    }
+    if s.ends_with(" items") || s.ends_with(" item") {
+        let cut: u64 = if s.ends_with(" items") { 6 } else { 5 }
+        if n > cut {
+            let head = s[0..(n - cut)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 个项目") }
+        }
+    }
+    if s.ends_with(" characters") || s.ends_with(" character") || s.ends_with(" chars") {
+        let cut: u64 = if s.ends_with(" characters") { 11 } else if s.ends_with(" character") { 10 } else { 6 }
+        if n > cut {
+            let head = s[0..(n - cut)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 个字符") }
+        }
+    }
+    if s.ends_with(" words") || s.ends_with(" word") {
+        let cut: u64 = if s.ends_with(" words") { 6 } else { 5 }
+        if n > cut {
+            let head = s[0..(n - cut)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 个词") }
+        }
+    }
+    if s.ends_with(" lines") || s.ends_with(" line") {
+        let cut: u64 = if s.ends_with(" lines") { 6 } else { 5 }
+        if n > cut {
+            let head = s[0..(n - cut)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 行") }
+        }
+    }
+    if s.ends_with(" timers") || s.ends_with(" timer") {
+        let cut: u64 = if s.ends_with(" timers") { 7 } else { 6 }
+        if n > cut {
+            let head = s[0..(n - cut)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 个计时器") }
+        }
+    }
+    if s.ends_with(" aliases") || s.ends_with(" alias") {
+        let cut: u64 = if s.ends_with(" aliases") { 8 } else { 6 }
+        if n > cut {
+            let head = s[0..(n - cut)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 个别名") }
+        }
+    }
+    if s.ends_with(" matches") || s.ends_with(" match") {
+        let cut: u64 = if s.ends_with(" matches") { 8 } else { 6 }
+        if n > cut {
+            let head = s[0..(n - cut)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 个匹配") }
+        }
+    }
+    if s.ends_with(" done") {
+        if n > 5 {
+            let head = s[0..(n - 5)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 个已完成") }
+        }
+    }
+    if s.ends_with(" active") {
+        if n > 7 {
+            let head = s[0..(n - 7)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 个进行中") }
+        }
+    }
+    if s.ends_with(" enabled") {
+        if n > 8 {
+            let head = s[0..(n - 8)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("已启用 $head 个") }
+        }
+    }
+    if s.ends_with(" disabled") {
+        if n > 9 {
+            let head = s[0..(n - 9)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("已停用 $head 个") }
+        }
+    }
+    if s.ends_with(" minutes ago") {
+        if n > 12 {
+            let head = s[0..(n - 12)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 分钟前") }
+        }
+    }
+    if s.ends_with(" minute ago") {
+        if n > 11 {
+            let head = s[0..(n - 11)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 分钟前") }
+        }
+    }
+    if s.ends_with(" hours ago") {
+        if n > 10 {
+            let head = s[0..(n - 10)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 小时前") }
+        }
+    }
+    if s.ends_with(" hour ago") {
+        if n > 9 {
+            let head = s[0..(n - 9)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 小时前") }
+        }
+    }
+    // Language pill: "<Language> (Detected)"
+    if s.ends_with(" (Detected)") {
+        if n > 11 {
+            let head = s[0..(n - 11)]
+            if zh_exact(head) is .Some(v) { return .Some("$v（已检测）") }
+        }
+    }
+    // "Ends 9:40 AM" / "Ends 9:40 AM · 12m" (the separator rule has already handled the latter)
+    if s.starts_with("Ends ") {
+        let tail = s[5..n]
+        if tail.len() > 0 { return .Some("$tail 结束") }
+    }
+    // Status toasts with a colon: "Appearance: Dark" / "Interface size: Default (100%)"
+    if find_colon_space(s) is .Some(ci) {
+        let head = s[0..ci]
+        let tail = s[(ci + 2)..n]
+        if zh_exact(head) is .Some(hv) {
+            let tv = zh_piece(tail) ?? tail.clone()
+            return .Some("$hv：$tv")
+        }
+    }
+    // "Copied X" / "Pasted X"
+    if s.starts_with("Copied ") {
+        let tail = s[7..n]
+        if tail.len() > 0 {
+            let tv = zh_exact(tail) ?? tail.clone()
+            return .Some("已复制 $tv")
+        }
+    }
+    if s.starts_with("Pasted ") {
+        let tail = s[7..n]
+        if tail.len() > 0 {
+            let tv = zh_exact(tail) ?? tail.clone()
+            return .Some("已粘贴 $tv")
+        }
+    }
+    if s.starts_with("Files · ") {
+        let tail = s[8..n]
+        if tail.len() > 0 { return .Some("文件 · $tail") }
+    }
+    if s.starts_with("Screenshots · ") {
+        let tail = s[14..n]
+        if tail.len() > 0 { return .Some("截图 · $tail") }
+    }
+    // Weather high/low line: "H 68°  L 52°"
+    if s.starts_with("H ") && s.contains("  L ") {
+        if find_sub(s, "  L ") is .Some(ix) {
+            if ix > 2 && ix + 4 < n {
+                let hi = s[2..ix]
+                let lo = s[(ix + 4)..n]
+                if hi.len() > 0 && lo.len() > 0 { return .Some("高 $hi  低 $lo") }
+            }
+        }
+    }
+    // "Switchblade Settings › Clipboard" (prefix is 25 UTF-8 bytes including the separator)
+    if s.starts_with("Switchblade Settings › ") {
+        let tail = s[25..n]
+        if zh_exact(tail) is .Some(v) { return .Some("Switchblade 设置 › $v") }
+    }
+    // Fallback rows: Define "word", Search Google for "query", Search browser tabs for 'query'
+    if s.starts_with("Define \"") && s.ends_with("\"") && n > 9 {
+        let inner = s[8..(n - 1)]
+        return .Some("查询“$inner”的释义")
+    }
+    if s.starts_with("Search ") && s.ends_with("\"") {
+        if find_sub(s, " for \"") is .Some(ci) && ci > 7 && ci + 6 < n {
+            let who = s[7..ci]
+            let q = s[(ci + 6)..(n - 1)]
+            return .Some("使用 $who 搜索“$q”")
+        }
+    }
+    if s.starts_with("Search browser tabs for '") && s.ends_with("'") && n > 26 {
+        let q = s[25..(n - 1)]
+        return .Some("在浏览器标签页中搜索“$q”")
+    }
+    // Relative times: "45s ago", "5m ago", "2h ago", "3d ago", "2mo ago"
+    if s.ends_with("mo ago") && n > 6 {
+        let head = s[0..(n - 6)]
+        if head.len() > 0 && head_is_digits(head) { return .Some("$head 个月前") }
+    }
+    if s.ends_with("s ago") || s.ends_with("m ago") || s.ends_with("h ago") || s.ends_with("d ago") {
+        if n > 5 {
+            let unit = s[(n - 5)..(n - 4)]
+            let head = s[0..(n - 5)]
+            if head.len() > 0 && head_is_digits(head) {
+                let zh: str = if unit == "s" { "秒" } else if unit == "m" { "分钟" } else if unit == "h" { "小时" } else { "天" }
+                return .Some("$head $zh前")
+            }
+        }
+    }
+    // Fallback list status: "2 of 13 on"
+    if s.ends_with(" on") && find_sub(s, " of ") is .Some(ci) {
+        if ci > 0 && ci + 4 < n - 3 {
+            let a = s[0..ci]
+            let b = s[(ci + 4)..(n - 3)]
+            if head_is_digits(a) && head_is_digits(b) { return .Some("已启用 $a / $b") }
+        }
+    }
+    // Ignored-list status lines
+    if s.ends_with(" apps skipped while recording") && n > 29 {
+        let head = s[0..(n - 29)]
+        if head.len() > 0 && head_is_digits(head) { return .Some("录制时已跳过 $head 个应用") }
+    }
+    if s.ends_with(" app skipped while recording") && n > 28 {
+        let head = s[0..(n - 28)]
+        if head.len() > 0 && head_is_digits(head) { return .Some("录制时已跳过 $head 个应用") }
+    }
+    if s.ends_with(" patterns skipped while recording") || s.ends_with(" pattern skipped while recording") {
+        let cut: u64 = if s.ends_with(" patterns skipped while recording") { 33 } else { 32 }
+        if n > cut {
+            let head = s[0..(n - cut)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("录制时已跳过 $head 条规则") }
+        }
+    }
+    // Hyperkey: "Caps Lock acts as <four-point star> ⌃⌥⌘" and the long tip
+    if find_sub(s, " acts as ") is .Some(ci) {
+        if ci > 0 && ci + 9 < n {
+            let head = s[0..ci]
+            let tail = s[(ci + 9)..n]
+            return .Some("$head 相当于 $tail")
+        }
+    }
+    if s.starts_with("Hold ") && s.ends_with(" shortcuts in any app. Turned off or on quit, the key works as before.") {
+        if find_sub(s, " for ") is .Some(ci) && ci > 5 && ci + 5 < n - 70 {
+            let key = s[5..ci]
+            let chord = s[(ci + 5)..(n - 70)]
+            return .Some("在任何应用中长按 $key 使用 $chord 快捷键。关闭或退出后，该按键恢复原有功能。")
+        }
+    }
+    // "Step 1 of 4"
+    if s.starts_with("Step ") && s.contains(" of ") {
+        if find_sub(s, " of ") is .Some(ci) && ci > 5 && ci + 4 < n {
+            let a = s[5..ci]
+            let b = s[(ci + 4)..n]
+            if head_is_digits(a) && head_is_digits(b) { return .Some("第 $a 步，共 $b 步") }
+        }
+    }
+    // "68.0 GB free" / "512 MB free"
+    if s.ends_with(" free") && n > 5 {
+        let head = s[0..(n - 5)]
+        if head.len() > 0 && head_is_digits(head) && head.contains(" ") { return .Some("$head 可用") }
+    }
+    // "In 15m" / "In 1h 30m" relative starts
+    if s.starts_with("In ") {
+        let tail = s[3..n]
+        if tail.len() > 0 && tail.len() <= 14 && tail.byte(0) >= '0' && tail.byte(0) <= '9' {
+            return .Some("$tail 后")
+        }
+    }
+    // Speedtest: "Finished in 17 s"
+    if s.starts_with("Finished in ") && s.ends_with(" s") && n > 14 {
+        let mid = s[12..(n - 2)]
+        if mid.len() > 0 && head_is_digits(mid) { return .Some("用时 $mid 秒") }
+    }
+    // Bluetooth battery parts: "L 82%", "R 79%", "Case 65%"
+    if s.starts_with("L ") && s.ends_with("%") && n > 3 {
+        let tail = s[2..(n - 1)]
+        if head_is_digits(tail) { return .Some("左 $tail%") }
+    }
+    if s.starts_with("R ") && s.ends_with("%") && n > 3 {
+        let tail = s[2..(n - 1)]
+        if head_is_digits(tail) { return .Some("右 $tail%") }
+    }
+    if s.starts_with("Case ") && s.ends_with("%") && n > 6 {
+        let tail = s[5..(n - 1)]
+        if head_is_digits(tail) { return .Some("充电盒 $tail%") }
+    }
+    // Wind direction suffix: "11 mph NW" -> "11 mph 西北风"
+    if s.ends_with(" N") || s.ends_with(" S") || s.ends_with(" E") || s.ends_with(" W")
+        || s.ends_with(" NE") || s.ends_with(" NW") || s.ends_with(" SE") || s.ends_with(" SW") {
+        let dir_cut: u64 = if s.ends_with(" NE") || s.ends_with(" NW") || s.ends_with(" SE") || s.ends_with(" SW") { 2 } else { 1 }
+        if n > dir_cut + 1 {
+            let head = s[0..(n - dir_cut - 1)]
+            let d = s[(n - dir_cut)..n]
+            if head.len() > 0 && head_is_digits(head[0..1]) {
+                let zh_dir: str = if d == "N" { "北风" } else if d == "S" { "南风" } else if d == "E" { "东风" } else if d == "W" { "西风" } else if d == "NE" { "东北风" } else if d == "NW" { "西北风" } else if d == "SE" { "东南风" } else { "西南风" }
+                return .Some("$head $zh_dir")
+            }
+        }
+    }
+    // Long month dates from contacts: "December 29, 1992" / "December 29"
+    if month_from_prefix(s) is .Some(m) {
+        let rest = s[m.cut..n]
+        if rest.len() > 0 && rest.byte(0) == ' ' {
+            let body = rest[1..rest.len()]
+            if find_sub(body, ", ") is .Some(ci) {
+                if ci > 0 && ci + 2 < body.len() {
+                    let day = body[0..ci]
+                    let year = body[(ci + 2)..body.len()]
+                    if head_is_digits(day) && head_is_digits(year) { return .Some("$year 年 ${m.num} 月 $day 日") }
+                }
+            } else if head_is_digits(body) {
+                return .Some("${m.num} 月 $body 日")
+            }
+        }
+    }
+    // "N apps"
+    if s.ends_with(" apps") || s.ends_with(" app") {
+        let cut: u64 = if s.ends_with(" apps") { 5 } else { 4 }
+        if n > cut {
+            let head = s[0..(n - cut)]
+            if head.len() > 0 && head_is_digits(head) { return .Some("$head 个应用") }
+        }
+    }
+    // "(Preview)" suffix in device names
+    if s.ends_with(" (Preview)") && n > 10 {
+        let head = s[0..(n - 10)]
+        if zh_exact(head) is .Some(v) { return .Some("$v（预览）") }
+    }
+    // "Search ({query})"
+    if s.starts_with("Search (") && s.ends_with(")") && n > 9 {
+        let inner = s[8..(n - 1)]
+        return .Some("搜索（$inner）")
+    }
+    .None
+}
+
+priv fn head_is_digits(s: str) -> bool {
+    let any: u64 = 0
+    for i: u64 in 0..s.len() {
+        let b = s.byte(i)
+        if b >= '0' && b <= '9' { any = any + 1 } else if b != ',' && b != '.' { return false }
+    }
+    any > 0
+}
+
+priv fn find_colon_space(s: str) -> Option<u64> {
+    for i: u64 in 0..s.len() {
+        if s.byte(i) == ':' && i + 1 < s.len() && s.byte(i + 1) == ' ' { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_sub(s: str, needle: str) -> Option<u64> {
+    let nl = needle.len()
+    if nl == 0 || s.len() < nl { return .None }
+    for i: u64 in 0..(s.len() - nl + 1) {
+        let ok = for j: u64 in 0..nl {
+            if s.byte(i + j) != needle.byte(j) { break false }
+        } else { true }
+        if ok { return .Some(i) }
+    }
+    .None
+}
+
+priv struct MonthPrefix { num: str, cut: u64 }
+
+priv fn month_from_prefix(s: str) -> Option<MonthPrefix> {
+    let months: [str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    let nums: [str; 12] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+    for i: u64 in 0..12 {
+        let m = months[i]
+        if s.starts_with(m) && s.len() >= m.len() && (s.len() == m.len() || s.byte(m.len()) == ' ') {
+            return .Some(MonthPrefix { num: nums[i].clone(), cut: m.len() })
+        }
+    }
+    .None
+}

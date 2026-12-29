@@ -26,8 +26,12 @@ priv fn tr_lang_label(tr: TranslatorState, target: bool) -> str {
 }
 
 priv fn tr_lang_pill_rect(target: bool, label: str) -> ui.Rect needs { TextMeasure } {
+    tr_lang_pill_rect_lang(UiLang.En, target, label)
+}
+
+priv fn tr_lang_pill_rect_lang(lang: UiLang, target: bool, label: str) -> ui.Rect needs { TextMeasure } {
     let p = tr_text_rect(target)
-    let content = TR_GLOBE + PAD_INNER + view_text_w(label, TYPE_LABEL, 1)
+    let content = TR_GLOBE + PAD_INNER + view_text_w_lang(lang, label, TYPE_LABEL, 1)
     let w = std.num.min((content + 2.0 * TR_LANG_PAD).ceil(), TR_MID - MODE_SEARCH_X * 2.0)
     ui.Rect { x: snap_half_pt(p.x + (p.w - w) * 0.5), y: TR_CONTROL_Y, w, h: TR_CONTROL_H }
 }
@@ -37,9 +41,13 @@ priv fn tr_swap_rect() -> ui.Rect {
 }
 
 priv fn hit_test_tr_control(tr: TranslatorState, px: f32, py: f32) -> Option<TrControl> needs { TextMeasure } {
+    hit_test_tr_control_lang(tr, px, py, UiLang.En)
+}
+
+priv fn hit_test_tr_control_lang(tr: TranslatorState, px: f32, py: f32, lang: UiLang) -> Option<TrControl> needs { TextMeasure } {
     if hit_test_rect(tr_text_rect(false), 0.0, px, py) { return .Some(TrControl.Editor) }
-    if hit_test_rect(tr_lang_pill_rect(false, tr_lang_label(tr, false)), 0.0, px, py) { return .Some(TrControl.Source) }
-    if hit_test_rect(tr_lang_pill_rect(true, tr_lang_label(tr, true)), 0.0, px, py) { return .Some(TrControl.Target) }
+    if hit_test_rect(tr_lang_pill_rect_lang(lang, false, tr_lang_label(tr, false)), 0.0, px, py) { return .Some(TrControl.Source) }
+    if hit_test_rect(tr_lang_pill_rect_lang(lang, true, tr_lang_label(tr, true)), 0.0, px, py) { return .Some(TrControl.Target) }
     if hit_test_rect(tr_swap_rect(), 0.0, px, py) { return .Some(TrControl.Swap) }
     .None
 }
@@ -145,8 +153,8 @@ priv fn render_translator_view(
     view_rule(mut vs, ui.Rect { x: TR_MID, y: left.y, w: RULE_W, h: PANEL_H - FOOTER_H - left.y }, full_clip, view_glass_themed(vs.th, GlassTone.Hairline))
     let src_lbl = tr_lang_label(tr, false)
     let dst_lbl = tr_lang_label(tr, true)
-    tr_emit_pill(mut vs, tr_lang_pill_rect(false, src_lbl), src_lbl, "globe", "⌘⇧L", full_clip)
-    tr_emit_pill(mut vs, tr_lang_pill_rect(true, dst_lbl), dst_lbl, "globe", "⌘L", full_clip)
+    tr_emit_pill(mut vs, tr_lang_pill_rect_lang(vs.lang, false, src_lbl), src_lbl, "globe", "⌘⇧L", full_clip)
+    tr_emit_pill(mut vs, tr_lang_pill_rect_lang(vs.lang, true, dst_lbl), dst_lbl, "globe", "⌘L", full_clip)
     tr_emit_pill(mut vs, tr_swap_rect(), "", "arrow.left.arrow.right", "⌘S", full_clip)
 
     let caret: Option<u64> = if actions_open { .None } else { .Some(tr.left.row(cursor, tr.upstream)) }

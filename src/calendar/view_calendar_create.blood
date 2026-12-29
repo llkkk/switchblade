@@ -50,7 +50,7 @@ priv fn calendar_draw_field(mut vs: LauncherViewState, f: CalendarField, i: u64,
     let value = ui.Rect.new(x, line.y, line.right() - x - ROW_H, line.h)
     let size = if title { TYPE_SEARCH } else { TYPE_HEADLINE }
     let weight: u8 = if title { 2 } else { 1 }
-    let text = view_fit_text(f.value, value.w, size, weight.to_u64())
+    let text = view_fit_text_lang(vs.lang, f.value, value.w, size, weight.to_u64())
     view_text(mut vs, value, clip, text, size: size, weight: weight, ink: if title || hov { Ink.Title } else { Ink.Text })
 }
 

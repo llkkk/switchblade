@@ -19,7 +19,7 @@ priv fn view_emit_snip_create(mut vs: LauncherViewState, clip: ui.Rect) needs { 
     let r = snip_empty_create_rect()
     let hover = view_track_hover(mut vs, r)
     if hover { view_fill(mut vs, r, clip, RADIUS_HEADER, view_glass_themed(vs.th, GlassTone.ControlLit)) }
-    let w = view_text_w("Create Snippet", TYPE_UI, 1)
+    let w = view_text_w_lang(vs.lang, "Create Snippet", TYPE_UI, 1)
     let x = snap_half_pt((PANEL_W - w - 7.0 - mini_keycaps_w_for("⌘N", vs.linux_keys)) * 0.5)
     view_text(mut vs, ui.Rect { x, y: r.y + 4.0, w: w + 4.0, h: 20.0 }, clip, "Create Snippet", size: TYPE_UI, weight: 1, ink: if hover { Ink.Title } else { Ink.Text })
     let _ = view_emit_mini_keycaps(mut vs, PANEL_W - x, r.y + 5.0, "⌘N", clip, LAYER_BASE, false)

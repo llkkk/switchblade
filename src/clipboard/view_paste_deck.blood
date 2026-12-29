@@ -90,7 +90,7 @@ priv fn deck_emit_card_body(
             view_emit_icon(mut vs, thumb_r, card_clip, clip_entry.image_path, ICON_THUMB | ov, dark_w, 8.0, IconTint.Native)
             if clip_entry.img_w > 0 && clip_entry.img_h > 0 {
                 let dim_lbl = "${clip_entry.img_w}×${clip_entry.img_h}"
-                let dw = view_text_w(dim_lbl, TYPE_MICRO, 1) + 14.0
+                let dw = view_text_w_lang(vs.lang, dim_lbl, TYPE_MICRO, 1) + 14.0
                 let pill_r = ui.Rect { x: snap_half_pt(thumb_r.right() - dw - 6.0), y: snap_half_pt(thumb_r.bottom() - 24.0), w: dw, h: 18.0 }
                 view_layer_box(mut vs, pill_r, card_clip, layer, 9.0, RULE_W, vs.th.surface_row(Surface.Popover, State.Rest).with_alpha(0.84), view_glass_themed(vs.th, GlassTone.ChipRim))
                 view_ink_text(mut vs, pill_r.offset(0.0, 1.0), card_clip, dim_lbl, TYPE_MICRO, 1, 1 | ov, Ink.Quiet, State.Rest)
@@ -105,23 +105,23 @@ priv fn deck_emit_card_body(
             vs.th.border(Border.Strong, State.Rest),
         )
         let ty = sw_r.bottom() + 10.0
-        view_ink_text(mut vs, ui.Rect { x: body_x, y: ty, w: body_w, h: 20.0 }, card_clip, view_fit_text(col.hex, body_w, TYPE_ROW, 2), TYPE_ROW, 2, ov, Ink.Title, State.Selected)
+        view_ink_text(mut vs, ui.Rect { x: body_x, y: ty, w: body_w, h: 20.0 }, card_clip, view_fit_text_lang(vs.lang, col.hex, body_w, TYPE_ROW, 2), TYPE_ROW, 2, ov, Ink.Title, State.Selected)
         let meta_line = "${col.rgb_str} · ${col.oklch_str}"
-        view_ink_text(mut vs, ui.Rect { x: body_x, y: ty + 22.0, w: body_w, h: 18.0 }, card_clip, view_fit_text(meta_line, body_w, TYPE_MICRO, 0), TYPE_MICRO, 4, ov, Ink.Quiet, State.Rest)
+        view_ink_text(mut vs, ui.Rect { x: body_x, y: ty + 22.0, w: body_w, h: 18.0 }, card_clip, view_fit_text_lang(vs.lang, meta_line, body_w, TYPE_MICRO, 0), TYPE_MICRO, 4, ov, Ink.Quiet, State.Rest)
     } else if clip_entry.kind is ClipKind.Link && clip_entry.link_meta.title.len() > 0 {
         let host_str = if clip_entry.link_meta.domain.len() > 0 { clip_entry.link_meta.domain.clone() } else { "Link" }
-        view_ink_text(mut vs, ui.Rect { x: body_x, y: body_y, w: body_w, h: 17.0 }, card_clip, view_fit_text(host_str, body_w, TYPE_MICRO, 2), TYPE_MICRO, 2, ov, Ink.AccentSoft, State.Rest)
+        view_ink_text(mut vs, ui.Rect { x: body_x, y: body_y, w: body_w, h: 17.0 }, card_clip, view_fit_text_lang(vs.lang, host_str, body_w, TYPE_MICRO, 2), TYPE_MICRO, 2, ov, Ink.AccentSoft, State.Rest)
         let lines = clip_preview_lines(clip_entry.link_meta.title, 2, 42)
         let ly = body_y + 20.0
         for ln in lines {
-            view_ink_text(mut vs, ui.Rect { x: body_x, y: ly, w: body_w, h: 20.0 }, card_clip, view_fit_text(ln, body_w, TYPE_TITLE_SM, 2), TYPE_TITLE_SM, 2, ov, Ink.Title, State.Selected)
+            view_ink_text(mut vs, ui.Rect { x: body_x, y: ly, w: body_w, h: 20.0 }, card_clip, view_fit_text_lang(vs.lang, ln, body_w, TYPE_TITLE_SM, 2), TYPE_TITLE_SM, 2, ov, Ink.Title, State.Selected)
             ly = ly + 20.0
         }
         let sub_src = if clip_entry.link_meta.body.len() > 0 { clip_entry.link_meta.body.clone() } else { clip_entry.text.clone() }
         let sub_lines = clip_preview_lines(sub_src, 2, 48)
         for sl in sub_lines {
             if ly + 17.0 <= card_r.bottom() - 8.0 {
-                view_ink_text(mut vs, ui.Rect { x: body_x, y: ly + 2.0, w: body_w, h: 17.0 }, card_clip, view_fit_text(sl, body_w, TYPE_UI, 0), TYPE_UI, 0, ov, Ink.Quiet, State.Rest)
+                view_ink_text(mut vs, ui.Rect { x: body_x, y: ly + 2.0, w: body_w, h: 17.0 }, card_clip, view_fit_text_lang(vs.lang, sl, body_w, TYPE_UI, 0), TYPE_UI, 0, ov, Ink.Quiet, State.Rest)
                 ly = ly + 18.0
             }
         }
@@ -135,7 +135,7 @@ priv fn deck_emit_card_body(
         for i: u64 in 0..lines.len() {
             let ln = lines[i]
             if ln.len() > 0 {
-                let fitted = view_fit_text(ln, body_w, fsz, if is_code { 4 } else { 0 })
+                let fitted = view_fit_text_lang(vs.lang, ln, body_w, fsz, if is_code { 4 } else { 0 })
                 view_ink_text(
                     mut vs,
                     ui.Rect { x: body_x, y: ly, w: body_w, h: 20.0 },
@@ -231,7 +231,7 @@ priv fn deck_emit_card(
             }
 
             let badge_txt = "#$slot_1"
-            let bw = view_text_w(badge_txt, TYPE_MICRO, 2) + 14.0
+            let bw = view_text_w_lang(vs.lang, badge_txt, TYPE_MICRO, 2) + 14.0
             let right_edge = card_r.right() - 14.0
             let keycap_l = if slot_1 >= 1 && slot_1 <= 9 {
                 view_emit_mini_keycaps(mut vs, right_edge, card_r.y + 13.0, "⌘$slot_1", card_clip, layer, slot_1 == 1) - 6.0
@@ -253,7 +253,7 @@ priv fn deck_emit_card(
                 mut vs,
                 ui.Rect { x: meta_x, y: card_r.y + 13.0, w: meta_w, h: 18.0 },
                 card_clip,
-                view_fit_text(meta_txt, meta_w, TYPE_UI, 1),
+                view_fit_text_lang(vs.lang, meta_txt, meta_w, TYPE_UI, 1),
                 TYPE_UI,
                 1,
                 ov,
@@ -295,7 +295,7 @@ priv fn deck_emit_drag_badge(
     let sym = if is_paste { "arrow.up.doc.on.clipboard" } else { "trash" }
     let sig = if is_paste { Signal.Ok } else { Signal.Danger }
     let ink = if is_paste { Ink.Ok } else { Ink.Danger }
-    let tw = view_text_w(label, TYPE_CHIP, 2)
+    let tw = view_text_w_lang(vs.lang, label, TYPE_CHIP, 2)
     let pw = snap_half_pt(tw + 34.0)
     let px = if is_paste {
         snap_half_pt(std.num.min(card_r.right() - pw - 14.0, PANEL_W - SPINE_X - pw))
@@ -342,7 +342,7 @@ priv fn deck_emit_empty_state(mut vs: LauncherViewState, filtered: bool, avail: 
     view_layer_box(mut vs, badge, full_clip, LAYER_OV, 17.0, RULE_W, view_glass_themed(vs.th, GlassTone.AccentSubtle), view_glass_themed(vs.th, GlassTone.AccentRim))
     view_emit_icon(mut vs, badge.inset(8.0), full_clip, "square.stack.3d.up.fill", ICON_SF_SYMBOL | RUN_OV, 1, 15.0, IconTint.Role { ink: Ink.AccentSoft, state: State.Rest })
     view_ink_text(mut vs, box_r.inset_xy(18.0, 0.0).offset(0.0, 58.0).with_h(22.0), full_clip, "Paste Deck is empty", TYPE_HEADLINE, 2, 1 | RUN_OV, Ink.Title, State.Rest)
-    let sub = view_fit_text(paste_deck_empty_subtitle(filtered, avail, if vs.linux_keys { Platform.Linux } else { Platform.MacOS }), box_r.w - 28.0, TYPE_UI, 0)
+    let sub = view_fit_text_lang(vs.lang, paste_deck_empty_subtitle(filtered, avail, if vs.linux_keys { Platform.Linux } else { Platform.MacOS }), box_r.w - 28.0, TYPE_UI, 0)
     view_ink_text(mut vs, box_r.inset_xy(14.0, 0.0).offset(0.0, 84.0).with_h(20.0), full_clip, sub, TYPE_UI, 0, 1 | RUN_OV, Ink.Quiet, State.Rest)
 
     if avail > 0 {
@@ -351,8 +351,8 @@ priv fn deck_emit_empty_state(mut vs: LauncherViewState, filtered: bool, avail: 
         let weight = if hov { ControlWeight.Solid } else { ControlWeight.Tint }
         view_control_pill(mut vs, btn, full_clip, 10.0, LAYER_OV, weight)
         let cap_w = mini_keycaps_w_for("↵", vs.linux_keys)
-        let lbl = view_fit_text(paste_deck_queue_btn_label(filtered, avail), btn.w - cap_w - 24.0, TYPE_BODY, 2)
-        let lw = view_text_w(lbl, TYPE_BODY, 2)
+        let lbl = view_fit_text_lang(vs.lang, paste_deck_queue_btn_label(filtered, avail), btn.w - cap_w - 24.0, TYPE_BODY, 2)
+        let lw = view_text_w_lang(vs.lang, lbl, TYPE_BODY, 2)
         let lx = snap_half_pt(btn.x + (btn.w - (lw + 8.0 + cap_w)) * 0.5)
         view_ink_text(mut vs, ui.Rect { x: lx, y: btn.y + 6.0, w: lw + 6.0, h: 20.0 }, full_clip, lbl, TYPE_BODY, 2, RUN_OV, weight.ink(), State.Rest)
         let _ = view_emit_mini_keycaps(mut vs, lx + lw + 8.0 + cap_w, btn.y + 7.0, "↵", full_clip, LAYER_OV, hov)
@@ -365,7 +365,7 @@ priv fn deck_emit_fmt_pill(mut vs: LauncherViewState, r: ui.Rect, label: str, se
     let rim = view_glass_themed(vs.th, if selected { GlassTone.AccentRim } else { GlassTone.ControlRim })
     let ink = if selected { Ink.AccentSoft } else if hov { Ink.Title } else { Ink.Quiet }
     view_layer_box(mut vs, r, clip, LAYER_OV, 9.0, RULE_W, fill, rim)
-    let lw = view_text_w(label, TYPE_CHIP, 2)
+    let lw = view_text_w_lang(vs.lang, label, TYPE_CHIP, 2)
     let lx = snap_half_pt(r.x + (r.w - lw) * 0.5)
     view_ink_text(mut vs, ui.Rect { x: lx, y: r.y + 4.5, w: lw + 4.0, h: 17.0 }, clip, label, TYPE_CHIP, 2, RUN_OV, ink, State.Rest)
 }
@@ -392,7 +392,7 @@ priv fn deck_emit_paste_together(
     )
     let card_clip = deck_intersect_rect(card.inset(2.0), full_clip)
     view_ink_text(mut vs, ui.Rect { x: 145.0, y: 108.0, w: 180.0, h: 22.0 }, card_clip, "Paste Together", TYPE_HEADLINE, 2, RUN_OV, Ink.Title, State.Selected)
-    let meta = view_fit_text(paste_together_header_meta(stack_n), 236.0, TYPE_MICRO, 1)
+    let meta = view_fit_text_lang(vs.lang, paste_together_header_meta(stack_n), 236.0, TYPE_MICRO, 1)
     view_ink_text(mut vs, ui.Rect { x: 365.0, y: 111.0, w: 240.0, h: 17.0 }, card_clip, meta, TYPE_MICRO, 1, 2 | RUN_OV, Ink.Quiet, State.Rest)
 
     let fmt = deck.together_format
@@ -411,7 +411,7 @@ priv fn deck_emit_paste_together(
             let ly: f32 = body.y + 10.0
             for ln in lines {
                 if ln.len() > 0 {
-                    let fitted = view_fit_text(ln, body.w - 24.0, TYPE_CHIP, 4)
+                    let fitted = view_fit_text_lang(vs.lang, ln, body.w - 24.0, TYPE_CHIP, 4)
                     view_ink_text(mut vs, ui.Rect { x: body.x + 12.0, y: ly, w: body.w - 24.0, h: 18.0 }, body_clip, fitted, TYPE_CHIP, 4, RUN_OV, Ink.Text, State.Rest)
                 }
                 ly = ly + 20.0
@@ -426,9 +426,9 @@ priv fn deck_emit_paste_together(
             (true, "Paste $count")
         }
         PasteTogetherPrep.Blocked { image_count, missing_count } => {
-            let headline = view_fit_text(paste_together_blocked_msg(image_count, missing_count), body.w - 32.0, TYPE_BODY, 2)
+            let headline = view_fit_text_lang(vs.lang, paste_together_blocked_msg(image_count, missing_count), body.w - 32.0, TYPE_BODY, 2)
             view_ink_text(mut vs, body.inset_xy(16.0, 0.0).offset(0.0, 44.0).with_h(20.0), body_clip, headline, TYPE_BODY, 2, 1 | RUN_OV, Ink.Warn, State.Rest)
-            let sub = view_fit_text("Drop non-text clips to combine. Queue stays unchanged.", body.w - 32.0, TYPE_UI, 0)
+            let sub = view_fit_text_lang(vs.lang, "Drop non-text clips to combine. Queue stays unchanged.", body.w - 32.0, TYPE_UI, 0)
             view_ink_text(mut vs, body.inset_xy(16.0, 0.0).offset(0.0, 68.0).with_h(18.0), body_clip, sub, TYPE_UI, 0, 1 | RUN_OV, Ink.Quiet, State.Rest)
             (false, "Paste")
         }
@@ -440,7 +440,7 @@ priv fn deck_emit_paste_together(
     let cbtn = pt_cancel_btn_rect()
     let chov = view_track_hover(mut vs, cbtn)
     view_layer_box(mut vs, cbtn, card_clip, LAYER_OV, 10.0, RULE_W, view_glass_themed(vs.th, if chov { GlassTone.ControlLit } else { GlassTone.Control }), view_glass_themed(vs.th, GlassTone.ControlRim))
-    let cw = view_text_w("Cancel", TYPE_BODY, 1)
+    let cw = view_text_w_lang(vs.lang, "Cancel", TYPE_BODY, 1)
     let ccap = mini_keycaps_w_for("⎋", vs.linux_keys)
     let cx = snap_half_pt(cbtn.x + (cbtn.w - (cw + 6.0 + ccap)) * 0.5)
     view_ink_text(mut vs, ui.Rect { x: cx, y: cbtn.y + 6.0, w: cw + 4.0, h: 20.0 }, card_clip, "Cancel", TYPE_BODY, 1, RUN_OV, if chov { Ink.Title } else { Ink.Quiet }, State.Rest)
@@ -457,8 +457,8 @@ priv fn deck_emit_paste_together(
         Ink.Faint
     }
     let pcap = mini_keycaps_w_for("↵", vs.linux_keys)
-    let plbl = view_fit_text(paste_lbl, pbtn.w - pcap - 22.0, TYPE_BODY, 2)
-    let pw = view_text_w(plbl, TYPE_BODY, 2)
+    let plbl = view_fit_text_lang(vs.lang, paste_lbl, pbtn.w - pcap - 22.0, TYPE_BODY, 2)
+    let pw = view_text_w_lang(vs.lang, plbl, TYPE_BODY, 2)
     let px = snap_half_pt(pbtn.x + (pbtn.w - (pw + 6.0 + pcap)) * 0.5)
     view_ink_text(mut vs, ui.Rect { x: px, y: pbtn.y + 6.0, w: pw + 4.0, h: 20.0 }, card_clip, plbl, TYPE_BODY, 2, RUN_OV, p_ink, State.Rest)
     let _ = view_emit_mini_keycaps(mut vs, px + pw + 6.0 + pcap, pbtn.y + 7.0, "↵", card_clip, LAYER_OV, phov)

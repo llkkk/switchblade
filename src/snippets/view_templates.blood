@@ -28,7 +28,7 @@ priv fn hit_test_tpl_field(count: u64, px: f32, py: f32) -> Option<u64> {
 priv fn view_emit_tpl_field(mut vs: LauncherViewState, index: u64, fld: TemplateField, inp: SnipEdField, focused: bool, clip: ui.Rect) needs { TextMeasure } {
     let r = tpl_field_rect(index)
     let lr = ui.Rect { x: TPL_LABEL_X, y: r.y + 5.0, w: TPL_LABEL_W, h: 20.0 }
-    view_text(mut vs, lr, clip, view_fit_text(fld.name, TPL_LABEL_W, TYPE_LABEL, 0), size: TYPE_LABEL, align: 2, ink: if focused { Ink.Title } else { Ink.Quiet })
+    view_text(mut vs, lr, clip, view_fit_text_lang(vs.lang, fld.name, TPL_LABEL_W, TYPE_LABEL, 0), size: TYPE_LABEL, align: 2, ink: if focused { Ink.Title } else { Ink.Quiet })
     let hovered = view_track_hover(mut vs, r)
     if focused {
         view_box(mut vs, r, clip, RADIUS_CONTROL, 1.0, view_glass_themed(vs.th, GlassTone.ControlLit), view_glass_themed(vs.th, GlassTone.AccentStrong))
@@ -48,13 +48,13 @@ priv fn view_emit_tpl_field(mut vs: LauncherViewState, index: u64, fld: Template
         }
         return ()
     }
-    let full_w = view_text_w(inp.text, TYPE_LABEL, 0)
-    let caret_w = if inp.cursor == inp.text.len() { full_w } else { view_text_w(inp.text[0..inp.cursor].clone(), TYPE_LABEL, 0) }
+    let full_w = view_text_w_lang(vs.lang, inp.text, TYPE_LABEL, 0)
+    let caret_w = if inp.cursor == inp.text.len() { full_w } else { view_text_w_lang(vs.lang, inp.text[0..inp.cursor].clone(), TYPE_LABEL, 0) }
     let sx = if focused { ti_scroll_x(full_w, caret_w, inner_w) } else { 0.0 }
     let (lo, hi): (u64, u64) = if focused { ti_sel_range(inp.text, inp.cursor, inp.anchor) } else { (0, 0) }
     if focused && hi > lo {
-        let x0 = inner_x - sx + view_text_w(inp.text[0..lo].clone(), TYPE_LABEL, 0)
-        let x1 = inner_x - sx + view_text_w(inp.text[0..hi].clone(), TYPE_LABEL, 0)
+        let x0 = inner_x - sx + view_text_w_lang(vs.lang, inp.text[0..lo].clone(), TYPE_LABEL, 0)
+        let x1 = inner_x - sx + view_text_w_lang(vs.lang, inp.text[0..hi].clone(), TYPE_LABEL, 0)
         if x1 - x0 > 0.5 {
             view_fill(mut vs, ui.Rect { x: x0 - 1.5, y: r.y + pad_y, w: x1 - x0 + 3.0, h: 20.0 }, text_clip, 4.0, view_glass_themed(vs.th, GlassTone.AccentFill))
         }
@@ -94,7 +94,7 @@ priv fn view_tpl_chrome(form: TemplateFormState) -> (str, str, str, str) {
 priv fn render_template_form_view(mut vs: LauncherViewState, st: LauncherState, now_s: i64, clip: ui.Rect) needs { TextMeasure } {
     let form = st.overlay.tpl_form
     let (title, sub, symbol, kind_lbl) = view_tpl_chrome(form)
-    view_emit_settings_page_header(mut vs, view_fit_text(title, 340.0, TYPE_HEADLINE, 1), view_fit_text(sub, 300.0, TYPE_CHIP, 0), clip)
+    view_emit_settings_page_header(mut vs, view_fit_text_lang(vs.lang, title, 340.0, TYPE_HEADLINE, 1), view_fit_text_lang(vs.lang, sub, 300.0, TYPE_CHIP, 0), clip)
     let n = std.num.min(form.fields.len(), form.inputs.len())
     for i: u64 in 0..n {
         view_emit_tpl_field(mut vs, i, form.fields[i], form.inputs[i], i == form.active, clip)
@@ -102,7 +102,7 @@ priv fn render_template_form_view(mut vs: LauncherViewState, st: LauncherState, 
     let note_y = TPL_FIELD_Y0 + n.to_f32() * TPL_FIELD_STEP + 2.0
     let note_r = ui.Rect { x: TPL_INPUT_X, y: note_y, w: TPL_INPUT_W, h: 18.0 }
     if form.note.len() > 0 {
-        view_text(mut vs, note_r, clip, view_fit_text(form.note, note_r.w, TYPE_MICRO, 1), size: TYPE_MICRO, weight: 1, ink: Ink.Warn)
+        view_text(mut vs, note_r, clip, view_fit_text_lang(vs.lang, form.note, note_r.w, TYPE_MICRO, 1), size: TYPE_MICRO, weight: 1, ink: Ink.Warn)
     } else {
         let tip = if form.overflow {
             "Only the first 3 named fields are editable; extras stay as written."
@@ -111,7 +111,7 @@ priv fn render_template_form_view(mut vs: LauncherViewState, st: LauncherState, 
         } else {
             "Press Return to continue, or Esc to cancel."
         }
-        view_text(mut vs, note_r, clip, view_fit_text(tip, note_r.w, TYPE_MICRO, 0), size: TYPE_MICRO, ink: Ink.Faint)
+        view_text(mut vs, note_r, clip, view_fit_text_lang(vs.lang, tip, note_r.w, TYPE_MICRO, 0), size: TYPE_MICRO, ink: Ink.Faint)
     }
     let prev_y = note_y + 28.0
     if TPL_PREVIEW_BOT - prev_y >= 64.0 {
@@ -129,7 +129,7 @@ priv fn render_template_form_view(mut vs: LauncherViewState, st: LauncherState, 
             for ln in lines {
                 if ly + 18.0 > card.bottom() - 8.0 { break () }
                 if ln.len() > 0 {
-                    view_text(mut vs, ui.Rect { x: card.x + 12.0, y: ly, w: inner_w, h: 18.0 }, card, view_fit_text(ln, inner_w, TYPE_UI, 0), size: TYPE_UI, ink: Ink.Text)
+                    view_text(mut vs, ui.Rect { x: card.x + 12.0, y: ly, w: inner_w, h: 18.0 }, card, view_fit_text_lang(vs.lang, ln, inner_w, TYPE_UI, 0), size: TYPE_UI, ink: Ink.Text)
                 }
                 ly = ly + 18.0
             }
@@ -145,7 +145,7 @@ priv fn render_template_form_view(mut vs: LauncherViewState, st: LauncherState, 
 /// Discoverable named-field syntax hint rendered beneath the Quicklink editor's preview line.
 priv fn view_emit_ql_template_hint(mut vs: LauncherViewState, clip: ui.Rect) needs { TextMeasure } {
     let tip = "Named fields: {argument name=\"Name\" default=\"…\"}"
-    view_text(mut vs, ui.Rect { x: QL_FORM_INPUT_X, y: 334.0, w: QL_FORM_INPUT_W, h: 18.0 }, clip, view_fit_text(tip, QL_FORM_INPUT_W, TYPE_MICRO, 0), size: TYPE_MICRO, ink: Ink.Faint)
+    view_text(mut vs, ui.Rect { x: QL_FORM_INPUT_X, y: 334.0, w: QL_FORM_INPUT_W, h: 18.0 }, clip, view_fit_text_lang(vs.lang, tip, QL_FORM_INPUT_W, TYPE_MICRO, 0), size: TYPE_MICRO, ink: Ink.Faint)
 }
 
 /// Emit semantic UI snapshot controls for the open template form (redacting values in live mode).

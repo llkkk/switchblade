@@ -351,11 +351,11 @@ priv fn di_emit_syntax_row(
 ) needs { TextMeasure } {
     for sp in cl.spans {
         if sp.end > sp.start && !syntax_is_blank_slice(cl.text, sp.start, sp.end) {
-            let prefix_w: f32 = if sp.start == 0 { 0.0 } else { view_text_w(cl.text[0..sp.start].clone(), fsz, 4) }
+            let prefix_w: f32 = if sp.start == 0 { 0.0 } else { view_text_w_lang(vs.lang, cl.text[0..sp.start].clone(), fsz, 4) }
             let sx: f32 = x0 + prefix_w
             if sx < text_right - 2.0 {
                 let seg: str = cl.text[sp.start..sp.end].clone()
-                let seg_w: f32 = view_text_w(seg, fsz, 4)
+                let seg_w: f32 = view_text_w_lang(vs.lang, seg, fsz, 4)
                 let rem_w: f32 = text_right - sx
                 let shown = if seg_w > rem_w { di_truncate_to_w(seg, rem_w, fsz, 4) } else { seg }
                 if shown.len() > 0 {
@@ -434,7 +434,7 @@ priv fn render_dev_inspector_with_body(
     toast: str,
     full_clip: ui.Rect,
 ) needs { TextMeasure } {
-    let badge_w = view_text_w(m.kind_badge, TYPE_MICRO, 2) + 16.0
+    let badge_w = view_text_w_lang(vs.lang, m.kind_badge, TYPE_MICRO, 2) + 16.0
     let badge_r = ui.Rect { x: SPINE_X, y: DEV_INSPECT_META_Y, w: badge_w, h: DEV_INSPECT_META_H }
     view_fill(mut vs, badge_r, full_clip, badge_r.h * 0.5, view_glass_themed(vs.th, GlassTone.AccentFill))
     view_ink_text(mut vs, badge_r.offset(0.0, 3.0).with_h(16.0), full_clip, m.kind_badge, TYPE_MICRO, 2, 1, Ink.AccentSoft, State.Selected)
@@ -444,7 +444,7 @@ priv fn render_dev_inspector_with_body(
         let bar_lead: f32 = if st_sig is .Some { 10.0 } else { 0.0 }
         let max_w = std.num.max(SPLIT_CONTENT_RIGHT - badge_r.right() - 16.0, 48.0)
         let lbl = di_truncate_to_w(m.status_pill, max_w - bar_lead, TYPE_MICRO, 1)
-        let lbl_w = view_text_w(lbl, TYPE_MICRO, 1) + 2.0
+        let lbl_w = view_text_w_lang(vs.lang, lbl, TYPE_MICRO, 1) + 2.0
         let lbl_x = SPLIT_CONTENT_RIGHT - lbl_w
         if st_sig is .Some(sig) {
             view_fill(mut vs, ui.Rect { x: lbl_x - bar_lead, y: DEV_INSPECT_META_Y + 4.0, w: 2.0, h: DEV_INSPECT_META_H - 8.0 }, full_clip, 1.0, vs.th.signal(sig, State.Rest))
@@ -453,13 +453,13 @@ priv fn render_dev_inspector_with_body(
     }
 
     let body_lbl = std.text.upper(m.body_title)
-    let bt_w = view_text_w(body_lbl, TYPE_MICRO, 2) + 4.0
+    let bt_w = view_text_w_lang(vs.lang, body_lbl, TYPE_MICRO, 2) + 4.0
     view_ink_text(mut vs, ui.Rect { x: SPLIT_DETAIL_X, y: DEV_INSPECT_META_Y + 3.0, w: bt_w, h: 16.0 }, full_clip, body_lbl, TYPE_MICRO, 2, 0, Ink.Faint, State.Rest)
     let title_x = SPLIT_DETAIL_X + bt_w + 12.0
     let title_max_w = (PANEL_W - SPINE_X) - title_x
     if title_max_w > 48.0 && m.title.len() > 0 {
         let shown_t = di_truncate_to_w(m.title, title_max_w, TYPE_MICRO, 0)
-        let tw = view_text_w(shown_t, TYPE_MICRO, 0) + 2.0
+        let tw = view_text_w_lang(vs.lang, shown_t, TYPE_MICRO, 0) + 2.0
         view_ink_text(mut vs, ui.Rect { x: PANEL_W - SPINE_X - tw, y: DEV_INSPECT_META_Y + 3.0, w: tw, h: 16.0 }, full_clip, shown_t, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
     }
 
@@ -470,7 +470,7 @@ priv fn render_dev_inspector_with_body(
         |mut rvs: LauncherViewState, row_i: u64, ry: f32, is_sel: bool, list_clip: ui.Rect| -> () {
             let f = m.fields[row_i]
             let lbl_shown = di_truncate_to_w(f.label, 118.0, TYPE_UI, 1)
-            let lbl_w = std.num.max(view_text_w(lbl_shown, TYPE_UI, 1) + 4.0, 74.0)
+            let lbl_w = std.num.max(view_text_w_lang(rvs.lang, lbl_shown, TYPE_UI, 1) + 4.0, 74.0)
             let row_st = if is_sel { State.Selected } else { State.Rest }
             view_ink_text(mut rvs, ui.Rect { x: SPINE_X, y: ry + 8.5, w: lbl_w, h: 19.0 }, list_clip, lbl_shown, TYPE_UI, 1, 0, if is_sel { Ink.Quiet } else { Ink.Faint }, row_st)
             let val_x = SPINE_X + lbl_w + 8.0

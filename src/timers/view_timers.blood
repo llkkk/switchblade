@@ -166,7 +166,7 @@ priv fn timers_hero_pill_ink(th: Palette, p: TimerHeroPillSpec, hov: bool) -> ui
 /// Declare the `ui.slab` hero stage into `v` (shared by render, hit-test, and snapshot).
 priv fn timers_hero_build(
     mut v: ui.slab.View<u8>, th: Palette, timers: TimersState, specs: Vec<TimerHeroPillSpec>,
-    now_s: i64, tz_offset_s: i64, clock: ClockLayout, pill_lbl_ws: Vec<f32>,
+    now_s: i64, tz_offset_s: i64, clock: ClockLayout, pill_lbl_ws: Vec<f32>, lang: UiLang,
 ) {
     let root = v.col("hero", ui.slab.Len.Fill, ui.slab.Len.Fill, TIMERS_HERO_BAR_GAP)
     v.pad(ui.slab.Insets.xy(SPINE_X, 0.0))
@@ -179,16 +179,17 @@ priv fn timers_hero_build(
         let is_done: bool = it.run == TimerRun.Done
         let is_paused: bool = it.run == TimerRun.Paused
         let left = timer_item_left(it, now_s)
-        let readout: str = if is_done { "Done" } else { timer_format_clock(left) }
+        let readout: str = if is_done { i18n_tr(lang, "Done") } else { timer_format_clock(left) }
         let clock_ink: Ink = if is_done { Ink.Ok } else if is_paused { Ink.Quiet } else { Ink.Title }
         let style = slab_text_style(th, clock_ink, if is_paused { State.Rest } else { State.Selected })
         timer_readout(mut v, readout, left, clock, style)
         v.spacer("clock_gap", ui.slab.Len.Fixed { pt: 12.0 }, ui.slab.Len.Fixed { pt: 1.0 })
 
         let meta = v.col("meta", ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: 43.0 }, 5.0)
-        let title: str = if it.label.len() > 0 { it.label.clone() } else { "Timer" }
+        let title: str = if it.label.len() > 0 { it.label.clone() } else { i18n_tr(lang, "Timer") }
         let dur: str = timer_format_duration(it.total_s)
-        let sub: str = if is_done { "Finished · $dur" } else if is_paused { "Paused · $dur" } else { "Ends ${timer_format_wall_clock(it.ends_s, tz_offset_s)} · $dur" }
+        let sub_en: str = if is_done { "Finished · $dur" } else if is_paused { "Paused · $dur" } else { "Ends ${timer_format_wall_clock(it.ends_s, tz_offset_s)} · $dur" }
+        let sub = i18n_tr(lang, sub_en)
         v.text_box("title", title, ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: 20.0 }, ui.slab.Font.aligned(TYPE_HERO, ui.FACE_SEMIBOLD, ui.TextAlign.Left))
         v.style(slab_text_style(th, Ink.Title, State.Selected))
         v.text_box("sub", sub, ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: 18.0 }, ui.slab.Font.aligned(TYPE_BODY, ui.FACE_REGULAR, ui.TextAlign.Left))
@@ -258,7 +259,7 @@ priv fn timers_hero_build(
 /// Declare the `ui.slab` inline create preview row into `v`.
 priv fn timers_create_build(
     mut v: ui.slab.View<u8>, th: Palette, glass: GlassConfig, spec: TimerSpec, has_items: bool,
-    now_s: i64, tz_offset_s: i64, title_w: f32,
+    now_s: i64, tz_offset_s: i64, title_w: f32, lang: UiLang,
 ) {
     let root = v.col("create_root", ui.slab.Len.Fill, ui.slab.Len.Fill, 16.0)
 
@@ -272,9 +273,9 @@ priv fn timers_create_build(
     v.sf_symbol("plus", "plus.circle.fill", 16.0, 14.0, 1u8, ui.slab.IconTint.Color { color: slab_ink(th, Ink.AccentSoft, State.Rest) })
     v.spacer("s0", ui.slab.Len.Fixed { pt: 10.0 }, ui.slab.Len.Fixed { pt: 1.0 })
 
-    let title: str = if spec.label.len() > 0 { spec.label.clone() } else { "New Timer" }
+    let title: str = if spec.label.len() > 0 { spec.label.clone() } else { i18n_tr(lang, "New Timer") }
     let dur: str = timer_format_duration(spec.secs)
-    let meta: str = "Ends ${timer_format_wall_clock(now_s + spec.secs, tz_offset_s)} · $dur"
+    let meta = i18n_tr(lang, "Ends ${timer_format_wall_clock(now_s + spec.secs, tz_offset_s)} · $dur")
     let avail_text: f32 = (PANEL_W - SPINE_X * 2.0) - 26.0 - 12.0 - 84.0 - 12.0 - 18.0
     let tw: f32 = std.num.min(if title_w > 0.0 { title_w + 4.0 } else { 96.0 }, std.num.max(avail_text, 40.0))
 
@@ -374,15 +375,16 @@ priv fn timers_rows_build(
 
         v.spacer("g1", ui.slab.Len.Fixed { pt: 12.0 }, ui.slab.Len.Fixed { pt: 1.0 })
 
-        let name: str = if it.label.len() > 0 { it.label.clone() } else { "Timer" }
+        let name: str = if it.label.len() > 0 { it.label.clone() } else { i18n_tr(vs.lang, "Timer") }
         let name_face: u8 = if is_sel { ui.FACE_MEDIUM } else { ui.FACE_REGULAR }
-        let name_w: f32 = std.num.min(view_text_w(name, TYPE_ROW, name_face.to_u64()) + 4.0, std.num.max(text_avail, 40.0))
+        let name_w: f32 = std.num.min(view_text_w_lang(vs.lang, name, TYPE_ROW, name_face.to_u64()) + 4.0, std.num.max(text_avail, 40.0))
         let name_ink: Ink = if is_sel { Ink.Title } else if is_paused { Ink.Quiet } else { Ink.Text }
         v.text_box("name", name, ui.slab.Len.Fixed { pt: name_w }, ui.slab.Len.Fixed { pt: 20.0 }, ui.slab.Font.aligned(TYPE_ROW, name_face, ui.TextAlign.Left))
         v.style(slab_text_style(th, name_ink, if is_sel { State.Selected } else { State.Rest }))
 
         if text_avail - name_w - 10.0 >= 36.0 {
-            let meta: str = if is_done { "Finished · ${timer_format_duration(it.total_s)}" } else if is_paused { "Paused · ${timer_format_duration(it.total_s)}" } else { "Ends ${timer_format_wall_clock(it.ends_s, tz_offset_s)}" }
+            let meta_en: str = if is_done { "Finished · ${timer_format_duration(it.total_s)}" } else if is_paused { "Paused · ${timer_format_duration(it.total_s)}" } else { "Ends ${timer_format_wall_clock(it.ends_s, tz_offset_s)}" }
+            let meta = i18n_tr(vs.lang, meta_en)
             let meta_ink: Ink = if is_done { Ink.Ok } else if is_sel { Ink.Quiet } else { Ink.Faint }
             v.spacer("g2", ui.slab.Len.Fixed { pt: 10.0 }, ui.slab.Len.Fixed { pt: 1.0 })
             v.text_box("meta", meta, ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: 18.0 }, ui.slab.Font.aligned(TYPE_UI, ui.FACE_REGULAR, ui.TextAlign.Left))
@@ -418,7 +420,7 @@ priv fn timers_rows_build(
         v.spacer("g4", ui.slab.Len.Fixed { pt: 14.0 }, ui.slab.Len.Fixed { pt: 1.0 })
 
         if is_done {
-            v.text_box("clk", "Done", ui.slab.Len.Fixed { pt: 76.0 }, ui.slab.Len.Fixed { pt: 18.0 }, ui.slab.Font.aligned(TYPE_UI, ui.FACE_MEDIUM, ui.TextAlign.Right))
+            v.text_box("clk", i18n_tr(vs.lang, "Done"), ui.slab.Len.Fixed { pt: 76.0 }, ui.slab.Len.Fixed { pt: 18.0 }, ui.slab.Font.aligned(TYPE_UI, ui.FACE_MEDIUM, ui.TextAlign.Right))
             v.style(slab_text_style(th, Ink.Ok, State.Rest))
         } else {
             let clk: str = timer_format_clock(timer_item_left(it, now_s))
@@ -434,7 +436,7 @@ priv fn timers_rows_build(
 /// Declare the `ui.slab` centered empty-state + preset pills stage into `v`.
 priv fn timers_empty_build(
     mut v: ui.slab.View<u8>, th: Palette, glass: GlassConfig, presets: Vec<TimerSpec>,
-    selected: u64, has_preview: bool, linux_keys: bool, dur_ws: Vec<f32>, key_ws: Vec<f32>,
+    selected: u64, has_preview: bool, linux_keys: bool, dur_ws: Vec<f32>, key_ws: Vec<f32>, lang: UiLang,
 ) {
     let root = v.col("empty", ui.slab.Len.Fill, ui.slab.Len.Fill, 0.0)
     if !has_preview {
@@ -452,14 +454,14 @@ priv fn timers_empty_build(
         v.spacer("sp1", ui.slab.Len.Fixed { pt: 1.0 }, ui.slab.Len.Fixed { pt: 12.0 })
         let t_row = v.row("t_row", ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: 20.0 }, 0.0)
         v.pad(ui.slab.Insets.xy(40.0, 0.0))
-        v.text_box("title", "No active timers", ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: 20.0 }, ui.slab.Font.aligned(TYPE_ROW, ui.FACE_MEDIUM, ui.TextAlign.Center))
+        v.text_box("title", i18n_tr(lang, "No active timers"), ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: 20.0 }, ui.slab.Font.aligned(TYPE_ROW, ui.FACE_MEDIUM, ui.TextAlign.Center))
         v.style(slab_text_style(th, Ink.Text, State.Selected))
         v.end(move t_row)
 
         v.spacer("sp2", ui.slab.Len.Fixed { pt: 1.0 }, ui.slab.Len.Fixed { pt: 4.0 })
         let s_row = v.row("s_row", ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: 18.0 }, 0.0)
         v.pad(ui.slab.Insets.xy(40.0, 0.0))
-        v.text_box("sub", "Type “5m” or “25m focus” to start one", ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: 18.0 }, ui.slab.Font.aligned(TYPE_LABEL, ui.FACE_REGULAR, ui.TextAlign.Center))
+        v.text_box("sub", i18n_tr(lang, "Type “5m” or “25m focus” to start one"), ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: 18.0 }, ui.slab.Font.aligned(TYPE_LABEL, ui.FACE_REGULAR, ui.TextAlign.Center))
         v.style(slab_text_style(th, Ink.Faint, State.Selected))
         v.end(move s_row)
 
@@ -496,7 +498,7 @@ priv fn timers_empty_build(
 /// Declare the `ui.slab` quiet quick-start preset strip above the footer into `v`.
 priv fn timers_strip_build(
     mut v: ui.slab.View<u8>, th: Palette, presets: Vec<TimerSpec>,
-    count: u64, selected: u64, has_preview: bool, linux_keys: bool,
+    count: u64, selected: u64, has_preview: bool, linux_keys: bool, lang: UiLang,
 ) {
     let root = v.col("strip", ui.slab.Len.Fill, ui.slab.Len.Fill, TIMERS_PRESET_STRIP_Y - TIMERS_PRESET_RULE_Y - RULE_W)
     v.pad(ui.slab.Insets.xy(SPINE_X, 0.0))
@@ -506,7 +508,7 @@ priv fn timers_strip_build(
     v.end(move rule)
 
     let row = v.aligned("presets", ui.slab.Len.Fill, ui.slab.Len.Fixed { pt: TIMERS_PRESET_STRIP_H }, 0.0, ui.slab.Align.Center)
-    v.text_box("lbl", "Quick start", ui.slab.Len.Fixed { pt: 68.0 }, ui.slab.Len.Fixed { pt: 18.0 }, ui.slab.Font.aligned(TYPE_CHIP, ui.FACE_REGULAR, ui.TextAlign.Left))
+    v.text_box("lbl", i18n_tr(lang, "Quick start"), ui.slab.Len.Fixed { pt: 68.0 }, ui.slab.Len.Fixed { pt: 18.0 }, ui.slab.Font.aligned(TYPE_CHIP, ui.FACE_REGULAR, ui.TextAlign.Left))
     v.style(slab_text_style(th, Ink.Faint, State.Rest))
     v.spacer("g0", ui.slab.Len.Fixed { pt: TIMERS_PRESET_STRIP_X0 - SPINE_X - 68.0 }, ui.slab.Len.Fixed { pt: 1.0 })
 
@@ -535,11 +537,11 @@ priv fn timers_preset_hit_stage(presets: Vec<TimerSpec>, count: u64) -> SlabStag
     if count == 0 {
         let empty_ws: Vec<f32> = []
         let v = slab_begin(76, TIMERS_EMPTY_VP)
-        timers_empty_build(mut v, th, GlassConfig {}, presets, 0, false, false, empty_ws, empty_ws)
+        timers_empty_build(mut v, th, GlassConfig {}, presets, 0, false, false, empty_ws, empty_ws, UiLang.En)
         slab_layout(move v, TIMERS_EMPTY_VP, ui.Rect.zero(), 1.0)
     } else {
         let v = slab_begin(36, TIMERS_STRIP_VP)
-        timers_strip_build(mut v, th, presets, count, 0, false, false)
+        timers_strip_build(mut v, th, presets, count, 0, false, false, UiLang.En)
         slab_layout(move v, TIMERS_STRIP_VP, ui.Rect.zero(), 1.0)
     }
 }
@@ -547,7 +549,7 @@ priv fn timers_preset_hit_stage(presets: Vec<TimerSpec>, count: u64) -> SlabStag
 priv fn timers_hero_hit_stage(timers: TimersState, specs: Vec<TimerHeroPillSpec>) -> SlabStage {
     let empty_ws: Vec<f32> = []
     let v = slab_begin(72, TIMERS_HERO_VP)
-    timers_hero_build(mut v, Palette { mode: Theme.Dark }, timers, specs, 0, 0, ClockLayout {}, empty_ws)
+    timers_hero_build(mut v, Palette { mode: Theme.Dark }, timers, specs, 0, 0, ClockLayout {}, empty_ws, UiLang.En)
     slab_layout(move v, TIMERS_HERO_VP, ui.Rect.zero(), 1.0)
 }
 
@@ -604,7 +606,7 @@ priv fn hit_test_timer_hero_action(px: f32, py: f32, timers: TimersState, query:
     if timer_parse_bare_spec(query) is .Some(spec) {
         let vp = ui.Rect { x: 0.0, y: TIMERS_CREATE_RECT.y, w: PANEL_W, h: 62.0 }
         let v = slab_begin(24, vp)
-        timers_create_build(mut v, Palette { mode: Theme.Dark }, GlassConfig {}, spec, timers.items.len() > 0, 0, 0, 0.0)
+        timers_create_build(mut v, Palette { mode: Theme.Dark }, GlassConfig {}, spec, timers.items.len() > 0, 0, 0, 0.0, UiLang.En)
         let stage = slab_layout(move v, vp, ui.Rect.zero(), 1.0)
         return if stage.hit_test(timers_create_card_id(), px, py, 2.0) { Option<TimerHeroAction>.Some(TimerHeroAction.StartGhost) } else { Option<TimerHeroAction>.None }
     }
@@ -659,10 +661,10 @@ priv fn render_timers_view(
     let sbox = std.mem.replace(mut vs.slab_scratch, .None) ?? Box.new(SlabScratch.new(std.num.max(96, count * 18 + 4)))
     let sc = sbox.take()
     if preview_opt is .Some(spec) {
-        let title: str = if spec.label.len() > 0 { spec.label.clone() } else { "New Timer" }
+        let title: str = if spec.label.len() > 0 { spec.label.clone() } else { i18n_tr(vs.lang, "New Timer") }
         let cvp = ui.Rect { x: 0.0, y: TIMERS_CREATE_RECT.y, w: PANEL_W, h: 62.0 }
         sc.begin(cvp)
-        timers_create_build(mut sc.view, vs.th, glass, spec, count > 0, now_s, tz_offset_s, view_text_w(title, TYPE_ROW, 1))
+        timers_create_build(mut sc.view, vs.th, glass, spec, count > 0, now_s, tz_offset_s, view_text_w_lang(vs.lang, title, TYPE_ROW, 1), vs.lang)
         sc.layout(cvp, full_clip, vs.fade)
         let _ = sc.track_hover(mut vs, timers_create_card_id())
         sc.emit(mut vs)
@@ -676,19 +678,21 @@ priv fn render_timers_view(
         // A fixed numeral advance keeps the colon and title still, even with a
         // proportional fallback face where "11" is narrower than "00".
         let clock = if it.run == TimerRun.Done {
-            ClockLayout { label: view_text_w("Done", TIMERS_HERO_CLOCK_PT, face) }
+            ClockLayout { label: view_text_w_lang(vs.lang, "Done", TIMERS_HERO_CLOCK_PT, face) }
         } else {
             ClockLayout {
-                digit: view_text_w("0", TIMERS_HERO_CLOCK_PT, face),
-                colon: view_text_w(":", TIMERS_HERO_CLOCK_PT, face),
+                digit: view_text_w_lang(vs.lang, "0", TIMERS_HERO_CLOCK_PT, face),
+                colon: view_text_w_lang(vs.lang, ":", TIMERS_HERO_CLOCK_PT, face),
                 remaining,
             }
         }
-        let specs = timers_hero_pill_specs(timers, "")
+        let specs_en = timers_hero_pill_specs(timers, "")
+        let specs: Vec<TimerHeroPillSpec> = []
+        for p in specs_en { specs.push(TimerHeroPillSpec { key: p.key.clone(), action: p.action.clone(), w: p.w, label: i18n_tr(vs.lang, p.label), symbol: p.symbol.clone(), lit: p.lit, tint_accent: p.tint_accent, ok_tone: p.ok_tone }) }
         let lbl_ws: Vec<f32> = []
-        for p in specs { lbl_ws.push(if p.symbol.len() > 0 && p.label.len() > 0 { view_text_w(p.label, TYPE_UI, 1) } else { 0.0 }) }
+        for p in specs { lbl_ws.push(if p.symbol.len() > 0 && p.label.len() > 0 { view_text_w_lang(vs.lang, p.label, TYPE_UI, 1) } else { 0.0 }) }
         sc.begin(TIMERS_HERO_VP)
-        timers_hero_build(mut sc.view, vs.th, timers, specs, now_s, tz_offset_s, clock, lbl_ws)
+        timers_hero_build(mut sc.view, vs.th, timers, specs, now_s, tz_offset_s, clock, lbl_ws, vs.lang)
         sc.layout(TIMERS_HERO_VP, full_clip, vs.fade)
         for p in specs {
             let pid = timers_hero_pill_id(p.key)
@@ -707,11 +711,11 @@ priv fn render_timers_view(
         let dur_ws: Vec<f32> = []
         let key_ws: Vec<f32> = []
         for i: u64 in 0..presets.len() {
-            dur_ws.push(view_text_w(timers_preset_dur(presets[i].secs), TYPE_LABEL, 1))
-            key_ws.push(view_text_w(timers_preset_shortcut(i, vs.linux_keys), TYPE_MICRO, 0))
+            dur_ws.push(view_text_w_lang(vs.lang, timers_preset_dur(presets[i].secs), TYPE_LABEL, 1))
+            key_ws.push(view_text_w_lang(vs.lang, timers_preset_shortcut(i, vs.linux_keys), TYPE_MICRO, 0))
         }
         sc.begin(TIMERS_EMPTY_VP)
-        timers_empty_build(mut sc.view, vs.th, glass, presets, timers.selected, has_preview, vs.linux_keys, dur_ws, key_ws)
+        timers_empty_build(mut sc.view, vs.th, glass, presets, timers.selected, has_preview, vs.linux_keys, dur_ws, key_ws, vs.lang)
         sc.layout(TIMERS_EMPTY_VP, full_clip, vs.fade)
         for i: u64 in 0..presets.len() {
             let pid = timers_preset_id(true, i)
@@ -737,7 +741,7 @@ priv fn render_timers_view(
             view_emit_list_scrollbar(mut vs, lv, mode_scrollbar_x(ViewMode.Timers), scroll_y, vs.sb_alpha, full_clip)
         }
         sc.begin(TIMERS_STRIP_VP)
-        timers_strip_build(mut sc.view, vs.th, presets, count, timers.selected, has_preview, vs.linux_keys)
+        timers_strip_build(mut sc.view, vs.th, presets, count, timers.selected, has_preview, vs.linux_keys, vs.lang)
         sc.layout(TIMERS_STRIP_VP, full_clip, vs.fade)
         for i: u64 in 0..presets.len() {
             let pid = timers_preset_id(false, i)

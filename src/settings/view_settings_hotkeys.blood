@@ -38,7 +38,7 @@ priv fn hotkeys_tab_note(rows: Vec<HotkeyListRow>, summon_conflict: str, mod_k: 
 priv fn view_emit_summon_hotkey_value(mut vs: LauncherViewState, cy: f32, lbl: str, conflict: str, is_sel: bool, clip: ui.Rect) needs { TextMeasure } {
     let right = PANEL_W - SPINE_X
     let state = if is_sel { State.Selected } else { State.Rest }
-    let lbl_w = std.num.min(view_text_w(lbl, TYPE_LABEL, 0) + 4.0, 300.0)
+    let lbl_w = std.num.min(view_text_w_lang(vs.lang, lbl, TYPE_LABEL, 0) + 4.0, 300.0)
     view_ink_text(mut vs, ui.Rect { x: right - lbl_w, y: cy - 10.0, w: lbl_w, h: 20.0 }, clip, lbl, TYPE_LABEL, 0, 2, if is_sel { Ink.Title } else { Ink.Quiet }, state)
     if conflict.len() > 0 {
         view_emit_hotkey_conflict(mut vs, right - lbl_w - HOTKEY_ROW_GAP * 2.0, cy, hotkey_conflict_note(conflict), clip)
@@ -47,7 +47,7 @@ priv fn view_emit_summon_hotkey_value(mut vs: LauncherViewState, cy: f32, lbl: s
 
 /// A conflict note in the warning ink, its triangle first, ending at `right`.
 priv fn view_emit_hotkey_conflict(mut vs: LauncherViewState, right: f32, cy: f32, note: str, clip: ui.Rect) needs { TextMeasure } {
-    let note_w = std.num.min(view_text_w(note, TYPE_LABEL, 1) + 4.0, HOTKEY_CONFLICT_W)
+    let note_w = std.num.min(view_text_w_lang(vs.lang, note, TYPE_LABEL, 1) + 4.0, HOTKEY_CONFLICT_W)
     let note_r = ui.Rect { x: right - note_w, y: cy - 10.0, w: note_w, h: 20.0 }
     view_text(mut vs, note_r, clip, note, size: TYPE_LABEL, weight: 1, align: 2, ink: Ink.Warn)
     let icon_r = ui.Rect { x: note_r.x - 18.0, y: cy - 7.0, w: 14.0, h: 14.0 }
@@ -68,17 +68,17 @@ priv fn view_emit_settings_hotkey_row(mut vs: LauncherViewState, row: HotkeyList
     let note_l = if row.conflict.len() > 0 {
         let note = hotkey_conflict_note(row.conflict)
         view_emit_hotkey_conflict(mut vs, caps_l - HOTKEY_ROW_GAP * 1.5, cy, note, clip)
-        caps_l - HOTKEY_ROW_GAP * 1.5 - std.num.min(view_text_w(note, TYPE_LABEL, 1) + 4.0, HOTKEY_CONFLICT_W) - 18.0
+        caps_l - HOTKEY_ROW_GAP * 1.5 - std.num.min(view_text_w_lang(vs.lang, note, TYPE_LABEL, 1) + 4.0, HOTKEY_CONFLICT_W) - 18.0
     } else {
         caps_l
     }
     let avail = std.num.max(note_l - 16.0 - ROW_TEXT_X, 0.0)
     let kind = row.detail()
-    let reserve = if row.missing { view_text_w(kind, TYPE_LABEL, 0) + 10.0 } else { 0.0 }
-    let title_w = std.num.min(view_text_w(row.title, TYPE_ROW, 0) + 4.0, std.num.max(0.0, avail - reserve))
-    view_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: cy - 10.5, w: title_w, h: 21.0 }, clip, view_fit_text(row.title, title_w, TYPE_ROW, 0), TYPE_ROW, 0, 0, if is_sel { Ink.Title } else if row.off { Ink.Quiet } else { Ink.Text }, state)
+    let reserve = if row.missing { view_text_w_lang(vs.lang, kind, TYPE_LABEL, 0) + 10.0 } else { 0.0 }
+    let title_w = std.num.min(view_text_w_lang(vs.lang, row.title, TYPE_ROW, 0) + 4.0, std.num.max(0.0, avail - reserve))
+    view_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: cy - 10.5, w: title_w, h: 21.0 }, clip, view_fit_text_lang(vs.lang, row.title, title_w, TYPE_ROW, 0), TYPE_ROW, 0, 0, if is_sel { Ink.Title } else if row.off { Ink.Quiet } else { Ink.Text }, state)
     let kind_x = ROW_TEXT_X + title_w + 6.0
-    let kind_w = std.num.min(view_text_w(kind, TYPE_LABEL, 0) + 4.0, std.num.max(note_l - 16.0 - kind_x, 0.0))
+    let kind_w = std.num.min(view_text_w_lang(vs.lang, kind, TYPE_LABEL, 0) + 4.0, std.num.max(note_l - 16.0 - kind_x, 0.0))
     if kind_w > 0.0 {
         view_ink_text(mut vs, ui.Rect { x: kind_x, y: cy - 10.0, w: kind_w, h: 20.0 }, clip, kind, TYPE_LABEL, 0, 0, if row.missing { Ink.Warn } else if is_sel { Ink.Quiet } else { Ink.Faint }, state)
     }

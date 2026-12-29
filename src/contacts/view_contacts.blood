@@ -40,6 +40,28 @@ priv fn contacts_emit_row(mut vs: LauncherViewState, c: ContactEntry, ry: f32, i
     }
 }
 
+/// Contact field labels are user data ("Home", "Work", ...), so localize them here instead of
+/// through the generic UI table, which also uses "Home" for the storage tab.
+priv fn contact_label_shown(lang: UiLang, raw: str, fallback: str) -> str {
+    let lbl = contact_field_label(raw, fallback)
+    if lang is UiLang.Zh {
+        match lbl {
+            "Home" => return "住宅",
+            "Work" => return "工作",
+            "Mobile" => return "手机",
+            "Home Fax" => return "住宅传真",
+            "Work Fax" => return "工作传真",
+            "Other" => return "其他",
+            "Main" => return "主要",
+            "Email" => return "电子邮件",
+            "Phone" => return "电话",
+            "Address" => return "地址",
+            _ => ()
+        }
+    }
+    lbl
+}
+
 /// Render the right-hand rule-free detail card for the selected contact.
 priv fn contacts_emit_detail(mut vs: LauncherViewState, c: ContactEntry, full_clip: ui.Rect) {
     let card = contact_detail_card_rect()
@@ -69,7 +91,7 @@ priv fn contacts_emit_detail(mut vs: LauncherViewState, c: ContactEntry, full_cl
         if hidden > 0 || mut_y + 15.0 > line_limit {
             hidden = hidden + 1
         } else {
-            view_ink_text(mut vs, ui.Rect { x: lx, y: mut_y, w, h: 13.0 }, full_clip, contact_field_label(em.label, "Email"), TYPE_MICRO, 1, 0, Ink.Faint, State.Rest)
+            view_ink_text(mut vs, ui.Rect { x: lx, y: mut_y, w, h: 13.0 }, full_clip, contact_label_shown(vs.lang, em.label, "Email"), TYPE_MICRO, 1, 0, Ink.Faint, State.Rest)
             view_ink_text(mut vs, ui.Rect { x: lx, y: mut_y + 15.0, w, h: 16.0 }, full_clip, em.value, TYPE_UI, 0, 0, Ink.Text, State.Rest)
             mut_y = mut_y + 33.0
         }
@@ -78,7 +100,7 @@ priv fn contacts_emit_detail(mut vs: LauncherViewState, c: ContactEntry, full_cl
         if hidden > 0 || mut_y + 15.0 > line_limit {
             hidden = hidden + 1
         } else {
-            view_ink_text(mut vs, ui.Rect { x: lx, y: mut_y, w, h: 13.0 }, full_clip, contact_field_label(ph.label, "Phone"), TYPE_MICRO, 1, 0, Ink.Faint, State.Rest)
+            view_ink_text(mut vs, ui.Rect { x: lx, y: mut_y, w, h: 13.0 }, full_clip, contact_label_shown(vs.lang, ph.label, "Phone"), TYPE_MICRO, 1, 0, Ink.Faint, State.Rest)
             view_ink_text(mut vs, ui.Rect { x: lx, y: mut_y + 15.0, w, h: 16.0 }, full_clip, ph.value, TYPE_UI, 0, 0, Ink.Text, State.Rest)
             mut_y = mut_y + 33.0
         }
@@ -87,7 +109,7 @@ priv fn contacts_emit_detail(mut vs: LauncherViewState, c: ContactEntry, full_cl
         if hidden > 0 || mut_y + 15.0 > line_limit {
             hidden = hidden + 1
         } else {
-            view_ink_text(mut vs, ui.Rect { x: lx, y: mut_y, w, h: 13.0 }, full_clip, contact_field_label(ad.label, "Address"), TYPE_MICRO, 1, 0, Ink.Faint, State.Rest)
+            view_ink_text(mut vs, ui.Rect { x: lx, y: mut_y, w, h: 13.0 }, full_clip, contact_label_shown(vs.lang, ad.label, "Address"), TYPE_MICRO, 1, 0, Ink.Faint, State.Rest)
             mut_y = mut_y + 15.0
             for line in std.text.split(ad.value, "\n") {
                 if hidden > 0 || mut_y > line_limit {

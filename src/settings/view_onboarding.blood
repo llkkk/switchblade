@@ -244,7 +244,7 @@ priv fn onb_fit_segments(txt: str, size: f32, max_w: f32) -> str needs { TextMea
 priv fn onb_emit_heading(mut vs: LauncherViewState, title: str, size: f32, sub: str, clip: ui.Rect) -> f32 needs { TextMeasure } {
     dict_text(mut vs, ONB_COL_X, ONB_HEAD_BASE, ONB_COL_W, clip, title, size: size, weight: 3, ink: Ink.Title, state: State.Selected)
     let base: f32 = ONB_SUB_BASE
-    let lines = onb_wrap(sub, TYPE_LABEL, 0, ONB_COL_W)
+    let lines = onb_wrap(i18n_tr(vs.lang, sub), TYPE_LABEL, 0, ONB_COL_W)
     for i: u64 in 0..lines.len() {
         base = ONB_SUB_BASE + i.to_f32() * 19.0
         dict_text(mut vs, ONB_COL_X, base, ONB_COL_W, clip, lines[i], size: TYPE_LABEL, ink: Ink.Quiet)
@@ -282,7 +282,7 @@ priv fn onb_emit_deploy(mut vs: LauncherViewState, st: LauncherState, glass: Gla
         dict_text(mut vs, ONB_COL_X, 222.0, ONB_COL_W, clip, "Bind this command to a shortcut", size: TYPE_LABEL, ink: Ink.Text)
         dict_text(mut vs, ONB_COL_X, 241.0, ONB_COL_W, clip, "in your compositor settings:", size: TYPE_LABEL, ink: Ink.Text)
         let code = "switchblade --show"
-        let cr = ui.Rect { x: ONB_COL_X, y: 256.0, w: (view_text_w(code, TYPE_UI, 4) + 24.0).ceil(), h: 30.0 }
+        let cr = ui.Rect { x: ONB_COL_X, y: 256.0, w: (view_text_w_lang(vs.lang, code, TYPE_UI, 4) + 24.0).ceil(), h: 30.0 }
         view_fill(mut vs, cr, clip, RADIUS_INNER, view_glass_themed(vs.th, GlassTone.Control))
         view_text(mut vs, cr.offset(0.0, 5.0).with_h(20.0), clip, code, size: TYPE_UI, weight: 4, align: 1, ink: Ink.Title, state: State.Selected)
         return ()
@@ -334,7 +334,7 @@ priv fn onb_emit_try(mut vs: LauncherViewState, onb: OnboardingState, clip: ui.R
     let tw = fr.right() - 14.0 - tx
     let field_clip = ui.Rect { x: tx - 2.0, y: fr.y, w: tw + 4.0, h: fr.h }
     if onb.query.len() > 0 {
-        let qw = view_text_w(onb.query, TYPE_HERO, 0)
+        let qw = view_text_w_lang(vs.lang, onb.query, TYPE_HERO, 0)
         view_text(mut vs, ui.Rect { x: tx, y: fr.y + 9.0, w: qw + 8.0, h: 22.0 }, field_clip, onb.query, size: TYPE_HERO, ink: Ink.Title, state: State.Selected)
         view_fill(mut vs, ui.Rect { x: std.num.min(tx + qw + 1.5, fr.right() - 14.0), y: fr.y + 10.0, w: 1.5, h: 20.0 }, field_clip, 0.75, view_glass_themed(vs.th, GlassTone.Caret))
     } else {
@@ -356,7 +356,7 @@ priv fn onb_emit_try(mut vs: LauncherViewState, onb: OnboardingState, clip: ui.R
     if a.kind.len() > 0 {
         dict_text(mut vs, ONB_COL_X, 318.0, ONB_COL_W * 0.6, clip, a.kind, size: TYPE_MICRO, weight: 1, ink: Ink.Faint, state: State.Selected)
         let lat = onb_latency_label(onb.eval_ns)
-        let lw = view_text_w(lat, TYPE_MICRO, 1)
+        let lw = view_text_w_lang(vs.lang, lat, TYPE_MICRO, 1)
         dict_text(mut vs, ONB_COL_R - lw - 2.0, 318.0, lw + 2.0, clip, lat, size: TYPE_MICRO, weight: 1, align: 2, ink: Ink.Quiet)
         onb_round(mut vs, ui.Rect { x: ONB_COL_R - lw - 13.0, y: 311.5, w: 6.0, h: 6.0 }, clip, 0.0, vs.th.signal(Signal.Ok, State.Rest), ui.Color.clear())
     }
@@ -364,10 +364,10 @@ priv fn onb_emit_try(mut vs: LauncherViewState, onb: OnboardingState, clip: ui.R
         for i: u64 in 0..a.emoji.len() {
             view_emit_icon(mut vs, ui.Rect { x: ONB_COL_X + i.to_f32() * 40.0, y: 328.0, w: 30.0, h: 30.0 }, clip, a.emoji[i], ICON_EMOJI, 0, 27.0, IconTint.Native)
         }
-        dict_text(mut vs, ONB_COL_X, 378.0, ONB_COL_W, clip, onb_fit_segments(a.detail, TYPE_UI, ONB_COL_W), size: TYPE_UI, ink: Ink.Faint)
+        dict_text(mut vs, ONB_COL_X, 378.0, ONB_COL_W, clip, onb_fit_segments(i18n_tr(vs.lang, a.detail), TYPE_UI, ONB_COL_W), size: TYPE_UI, ink: Ink.Faint)
     } else {
         dict_text(mut vs, ONB_COL_X, 350.0, ONB_COL_W, clip, a.title, size: ONB_HEAD_SIZE, weight: 2, ink: Ink.Title, state: State.Selected)
-        dict_text(mut vs, ONB_COL_X, 374.0, ONB_COL_W, clip, onb_fit_segments(a.detail, TYPE_UI, ONB_COL_W), size: TYPE_UI, ink: Ink.Faint)
+        dict_text(mut vs, ONB_COL_X, 374.0, ONB_COL_W, clip, onb_fit_segments(i18n_tr(vs.lang, a.detail), TYPE_UI, ONB_COL_W), size: TYPE_UI, ink: Ink.Faint)
     }
 }
 

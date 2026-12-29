@@ -50,7 +50,7 @@ priv fn view_emit_win_layout_preview(mut vs: LauncherViewState, ed: WinLayoutEdi
             view_box(mut vs, sr, inner, RADIUS_ICON, RULE_W, view_glass_themed(vs.th, GlassTone.Control), view_glass_themed(vs.th, GlassTone.ControlRim))
             if sr.w >= 40.0 && sr.h >= 18.0 {
                 let lbl = if slot.ordinal > 0 { "${slot.app} ${slot.ordinal + 1}" } else { slot.app.clone() }
-                if view_text_w(lbl, TYPE_MICRO, 0) + 10.0 <= sr.w {
+                if view_text_w_lang(vs.lang, lbl, TYPE_MICRO, 0) + 10.0 <= sr.w {
                     view_text(mut vs, ui.Rect { x: sr.x + 4.0, y: sr.y + (sr.h - 14.0) * 0.5, w: sr.w - 8.0, h: 14.0 }, sr, lbl, size: TYPE_MICRO, align: 1, ink: Ink.Quiet)
                 }
             }

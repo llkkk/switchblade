@@ -133,11 +133,15 @@ priv fn res_score_keywords(
     mut best_hl: u64,
     mut t_cls: MatchClass,
 ) {
+    let term_zh = term_has_non_ascii(term)
+    let zh_weight: i64 = if term_zh { 100 } else { weight_pct }
     for ki: u64 in 0..kws_lower.len() {
         let kw = kws_lower[ki]
+        // Chinese keywords serve Chinese queries only; English queries keep the original index.
+        if term_zh != kw_has_non_ascii(kw) { continue () }
         let km = match_contiguous(kw, kw, kws_ws[ki], term)
         if km.lexical_cb > 0 {
-            let scaled = (km.lexical_cb * weight_pct) / 100
+            let scaled = (km.lexical_cb * zh_weight) / 100
             if scaled > best_cb {
                 best_cb = scaled
                 best_hl = 0
@@ -292,4 +296,18 @@ priv fn res_suggestion_receipt(out: Vec<DisplayRow>, usage: UsageStore, override
     let rk = pack_rank_key(stratum, post, 0, 0, 0)
     if !res_would_enter(out, rk, ctx.limit) { return .None }
     .Some(RankReceipt { rank_key: rk, stratum })
+}
+
+priv fn kw_has_non_ascii(t: str) -> bool {
+    for i: u64 in 0..t.len() {
+        if t.byte(i) >= 128 { return true }
+    }
+    false
+}
+
+priv fn term_has_non_ascii(t: str) -> bool {
+    for i: u64 in 0..t.len() {
+        if t.byte(i) >= 128 { return true }
+    }
+    false
 }

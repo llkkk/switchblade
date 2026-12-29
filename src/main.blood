@@ -45,6 +45,7 @@ priv fn pack_present_flags(any_active: bool, rebuild_us: u64) -> u64 {
 pub struct LauncherState {
     // Host environment & frame loop
     pub platform: Platform = Platform.MacOS
+    pub lang: UiLang = UiLang.En
     pub home: str = ""
     pub demo: bool = false
     pub headless: bool = false

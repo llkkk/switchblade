@@ -1,0 +1,49 @@
+/// Unit tests for the UI localization layer: language resolution, curated copy and dynamic patterns.
+namespace switchblade
+
+test "language codes resolve and unknown codes stay English" {
+    assert ui_lang_from_code("zh-CN") is UiLang.Zh
+    assert ui_lang_from_code(" ZH_cn ") is UiLang.Zh
+    assert ui_lang_from_code("zh-Hans") is UiLang.Zh
+    assert ui_lang_from_code("中文") is UiLang.Zh
+    assert ui_lang_from_code("en-US") is UiLang.En
+    assert ui_lang_from_code("fr") is UiLang.En
+    assert ui_lang_resolve("zh-CN", "en") is UiLang.Zh
+    assert ui_lang_resolve("", "zh-CN") is UiLang.Zh
+    assert ui_lang_resolve("", "") is UiLang.En
+}
+
+test "exact copy and dynamic patterns translate UI status lines" {
+    assert i18n_tr(UiLang.Zh, "Open") == "打开"
+    assert i18n_tr(UiLang.Zh, "Actions") == "操作"
+    assert i18n_tr(UiLang.Zh, "Files · 12") == "文件 · 12"
+    assert i18n_tr(UiLang.Zh, "1 result") == "1 个结果"
+    assert i18n_tr(UiLang.Zh, "612,942 items") == "612,942 个项目"
+    assert i18n_tr(UiLang.Zh, "Code · Rich Text") == "代码 · 富文本"
+    assert i18n_tr(UiLang.Zh, "English (Detected)") == "英语（已检测）"
+    assert i18n_tr(UiLang.Zh, "Appearance: Dark") == "外观：深色"
+    assert i18n_tr(UiLang.Zh, "Switchblade Settings › Clipboard") == "Switchblade 设置 › 剪贴板"
+    assert i18n_tr(UiLang.Zh, "Define \"clip\"") == "查询“clip”的释义"
+    assert i18n_tr(UiLang.Zh, "Search Google for \"clip\"") == "使用 Google 搜索“clip”"
+    assert i18n_tr(UiLang.Zh, "45s ago") == "45 秒前"
+    assert i18n_tr(UiLang.Zh, "2 of 13 on") == "已启用 2 / 13"
+    assert i18n_tr(UiLang.Zh, "4 apps skipped while recording") == "录制时已跳过 4 个应用"
+    assert i18n_tr(UiLang.Zh, "December 29, 1992") == "1992 年 12 月 29 日"
+    assert i18n_tr(UiLang.Zh, "L 82%") == "左 82%"
+    assert i18n_tr(UiLang.Zh, "Case 65%") == "充电盒 65%"
+    assert i18n_tr(UiLang.En, "Actions") == "Actions"
+    assert i18n_tr(UiLang.Zh, "Safari") == "Safari"
+}
+
+test "pattern rules handle short and malformed strings without trapping" {
+    let edge: [str; 20] = [
+        "", " ", "s ago", "mo ago", " on", " of  on", " apps skipped while recording",
+        " patterns skipped while recording", "Switchblade Settings › ", "Define \"", "Search  for \"",
+        "Hold  for  shortcuts in any app. Turned off or on quit, the key works as before.",
+        "December 29, 1992 extra", "L %", "Case %", "In ", "Finished in  s", "H   L ", "Step  of ", "1 free",
+    ]
+    for s in edge {
+        let out = i18n_tr(UiLang.Zh, s)
+        assert out.len() <= 256 || out == s
+    }
+}

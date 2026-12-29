@@ -137,7 +137,7 @@ priv fn view_landscape(mut vs: LauncherViewState, w: WeatherState, s: WeatherSce
     if search { vs.fade = outer_fade * 0.32 }
 
     let temp_str = weather_fmt_deg(temp)
-    let big_w = view_text_w(temp_str, WX_TEMP_PT, WEIGHT_TABULAR_LIGHT.to_u64())
+    let big_w = view_text_w_lang(vs.lang, temp_str, WX_TEMP_PT, WEIGHT_TABULAR_LIGHT.to_u64())
     let hero = vs.weather_rolls.temperature
     weather_roll(mut vs, temp, hero, ui.Rect.new(SPINE_X - 2.0, 62.0, big_w + 12.0, 72.0), clip, "°", now, size: WX_TEMP_PT, weight: WEIGHT_TABULAR_LIGHT, ink: Ink.Title, state: State.Selected)
 
@@ -145,14 +145,15 @@ priv fn view_landscape(mut vs: LauncherViewState, w: WeatherState, s: WeatherSce
     let mid_w = std.num.max(PANEL_W - SPINE_X - WX_FACTS_W - 24.0 - mid_x, 60.0)
     let is_current = w.query_city.len() == 0
     let city_max_w = if is_current { std.num.max(mid_w - 16.0, 40.0) } else { mid_w }
-    let city_txt = view_fit_text(weather_city(w.location_label), city_max_w, 15.0, 2)
+    let city_txt = view_fit_text_lang(vs.lang, weather_city(w.location_label), city_max_w, 15.0, 2)
     view_text(mut vs, ui.Rect.new(mid_x, WX_ROW_A_Y, city_max_w, 20.0), clip, city_txt, size: 15.0, weight: 2, ink: Ink.Title, state: State.Selected)
     if is_current {
-        let cw = view_text_w(city_txt, 15.0, 2)
+        let cw = view_text_w_lang(vs.lang, city_txt, 15.0, 2)
         view_emit_icon(mut vs, ui.Rect.new(mid_x + cw + 5.0, WX_ROW_A_Y + 4.5, 10.5, 10.5), clip, "location.fill", ICON_SF_SYMBOL, 1, 9.5, IconTint.Role { ink: Ink.Quiet, state: State.Rest })
     }
 
-    let (desc, _, _) = weather_cond_info(r.code, r.day)
+    let (desc_raw, _, _) = weather_cond_info(r.code, r.day)
+    let desc = wx_desc_shown(vs.lang, desc_raw)
     let caption = ui.Rect.new(mid_x, WX_ROW_A_Y + WX_ROW_PITCH, mid_w, 18.0)
     let fade = vs.fade
     let opacity: f32 = 1.0
@@ -160,7 +161,8 @@ priv fn view_landscape(mut vs: LauncherViewState, w: WeatherState, s: WeatherSce
         let alpha = vs.weather_rolls.focus[i]
         if i == hour || alpha == 0.0 { continue }
         let old = weather_reading(w, i)
-        let (prior, _, _) = weather_cond_info(old.code, old.day)
+        let (prior_raw, _, _) = weather_cond_info(old.code, old.day)
+        let prior = wx_desc_shown(vs.lang, prior_raw)
         if prior == desc { continue }
         vs.fade = fade * alpha
         view_text(mut vs, caption, clip, prior, size: TYPE_LABEL, ink: Ink.Text, state: State.Rest)

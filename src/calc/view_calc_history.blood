@@ -24,7 +24,7 @@ priv fn calc_history_emit_answer_title(
     is_sel: bool,
     clip: ui.Rect,
 ) needs { TextMeasure } {
-    let lay = answer_layout_parts(from, view_text_w(title, TYPE_ROW, 1), "", AnswerWidget.None, x, right)
+    let lay = answer_layout_parts(from, view_text_w_lang(vs.lang, title, TYPE_ROW, 1), "", AnswerWidget.None, x, right)
     let st = if is_sel { State.Selected } else { State.Rest }
     let line = ui.Rect { x, y: ry + 7.5, w: lay.from_w, h: 21.0 }
     if from.len() > 0 {
@@ -47,7 +47,7 @@ priv fn calc_history_emit_row(mut vs: LauncherViewState, item: CalcHistoryItem, 
     view_emit_row_symbol_tile(mut vs, icon_r, RowSymbolTile { symbol: if calc { "equal" } else { "arrow.left.arrow.right" }, accent: false, selected: is_sel }, clip, LAYER_BASE)
     let right: f32 = PANEL_W - SPINE_X
     let meta: str = "${item.category} · ${dt_relative(item.at_s, now_s)}"
-    let meta_w: f32 = (view_text_w(meta, TYPE_UI, 1) + 2.0).ceil()
+    let meta_w: f32 = (view_text_w_lang(vs.lang, meta, TYPE_UI, 1) + 2.0).ceil()
     calc_history_emit_answer_title(mut vs, calc, item.expr, item.title, ROW_TEXT_X, right - meta_w - 8.0, ry, is_sel, clip)
     view_ink_text(mut vs, ui.Rect { x: right - meta_w, y: ry + ROW_H * 0.5 - 10.0, w: meta_w, h: 20.0 }, clip, meta, TYPE_UI, 1, 2, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
 }

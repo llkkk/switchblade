@@ -1,0 +1,13 @@
+/// Simplified Chinese UI copy, exact-lookup dispatcher.
+namespace switchblade
+
+pub fn zh_exact(s: str) -> Option<str> {
+    if zh_part_0(s) is .Some(v) { return .Some(v) }
+    if zh_part_1(s) is .Some(v) { return .Some(v) }
+    if zh_part_2(s) is .Some(v) { return .Some(v) }
+    if zh_part_3(s) is .Some(v) { return .Some(v) }
+    if zh_part_4(s) is .Some(v) { return .Some(v) }
+    if zh_part_5(s) is .Some(v) { return .Some(v) }
+    if zh_part_6(s) is .Some(v) { return .Some(v) }
+    .None
+}

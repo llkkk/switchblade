@@ -416,7 +416,7 @@ priv fn app_handle_mouse_down(mut st: LauncherState, mut vs: LauncherViewState, 
             ViewMode.Chat => {
                 if app_chat_picker_click(mut st, host, px, py, now_ns) {
                     ()
-                } else if hit_test_chat_model_pill(px, py, st.chat) {
+                } else if hit_test_chat_model_pill(px, py, st.chat, st.lang) {
                     app_chat_picker_open(mut st)
                 } else if hit_test_chat_chip_dismiss(px, py, st.chat) {
                     if ChatState.is_adopted(st.chat) {

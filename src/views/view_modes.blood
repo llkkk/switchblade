@@ -142,7 +142,7 @@ priv fn render_processes_view(
                 view_emit_row_symbol_tile(mut vs, row_icon_rect(ry), RowSymbolTile { symbol: if has_port { "network" } else { "cpu" }, accent: has_port, selected: is_sel }, list_clip, LAYER_BASE)
             }
             let title = proc_title(p)
-            let title_w = view_text_w(title, TYPE_LABEL, 1)
+            let title_w = view_text_w_lang(vs.lang, title, TYPE_LABEL, 1)
             let title_box_w: f32 = if title_w > 220.0 { 220.0 } else { title_w + 6.0 }
             view_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: ry + 7.5, w: title_box_w, h: 21.0 }, list_clip, title, TYPE_LABEL, 1, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
             let cmd_x = ROW_TEXT_X + title_box_w + 8.0
@@ -265,7 +265,7 @@ priv fn render_emoji_view(
             view_emit_icon(mut vs, ui.Rect { x: SPINE_X, y: FOOTER_CAP_Y + 1.0, w: 18.0, h: 18.0 }, full_clip, cur.glyph, ICON_EMOJI | RUN_OV, 0, 15.0, IconTint.Native)
         }
         let name_x = SPINE_X + glyphs_w + 5.0
-        let name_w = view_text_w(cur.name, TYPE_BODY, 1)
+        let name_w = view_text_w_lang(vs.lang, cur.name, TYPE_BODY, 1)
         let name_max = std.num.max(hints_l - 16.0 - name_x, 0.0)
         let clamped_nw = std.num.min(if name_w > 260.0 { 260.0 } else { name_w + 4.0 }, name_max)
         if clamped_nw > 20.0 || (clamped_nw > 0.0 && clamped_nw >= name_w) {

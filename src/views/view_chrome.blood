@@ -58,7 +58,7 @@ priv fn view_emit_footer_hint(mut vs: LauncherViewState, right_x: f32, hint: Foo
     }
     if nk > 1 { keys_w = keys_w + (nk - 1).to_f32() * 3.0 }
     let kx: f32 = right_x - keys_w
-    let lw: f32 = view_text_w(hint.label, TYPE_UI, 1)
+    let lw: f32 = view_text_w_lang(vs.lang, hint.label, TYPE_UI, 1)
     let lx: f32 = kx - 6.0 - lw
     let hit_r = ui.Rect { x: lx - 6.0, y: FOOTER_CAP_Y - 3.0, w: (right_x - lx) + 12.0, h: 26.0 }
     let clickable = vs.hint_alpha > 0.5 && footer_hint_is_clickable(hint.label)
@@ -301,9 +301,28 @@ priv fn header_pill_width(label: str, has_lead: bool) -> f32 needs { TextMeasure
     (pad + view_text_w(label, TYPE_CHIP, 1)).ceil()
 }
 
+/// Width of a header pill with its label localized to `lang`.
+priv fn header_pill_width_lang(lang: UiLang, label: str, has_lead: bool) -> f32 needs { TextMeasure } {
+    let pad: f32 = if has_lead { 33.0 } else { 20.0 }
+    (pad + view_text_w_lang(lang, label, TYPE_CHIP, 1)).ceil()
+}
+
 /// Width of a header pill with a leading mark.
 priv fn header_pill_lead_w(label: str) -> f32 needs { TextMeasure } {
     header_pill_width(label, true)
+}
+
+/// Width of a header pill with a leading mark, with its label localized to `lang`.
+priv fn header_pill_lead_w_lang(lang: UiLang, label: str) -> f32 needs { TextMeasure } {
+    header_pill_width_lang(lang, label, true)
+}
+
+priv fn header_pill_lead_layout_lang(lang: UiLang, r: ui.Rect, label: str, lead_adv: f32) -> (f32, ui.Rect) needs { TextMeasure } {
+    let lw = std.num.min(view_text_w_lang(lang, label, TYPE_CHIP, 1), std.num.max(r.w - (lead_adv + 16.0), 0.0))
+    let sx = snap_half_pt(r.x + std.num.max((r.w - (lead_adv + lw)) * 0.5, 8.0))
+    let tx = sx + lead_adv
+    let ty = r.y + (r.h - 20.0) * 0.5
+    (sx, ui.Rect { x: tx, y: ty, w: std.num.max(r.x + r.w - tx - 6.0, 0.0), h: 20.0 })
 }
 
 priv fn header_pill_lead_layout(r: ui.Rect, label: str, lead_adv: f32) -> (f32, ui.Rect) needs { TextMeasure } {
@@ -349,17 +368,18 @@ priv fn view_emit_header_pill(mut vs: LauncherViewState, r: ui.Rect, p: HeaderPi
         view_layer_box(mut vs, r, clip, layer, rad, 0.0, view_glass_themed(vs.th, if p.quiet { GlassTone.ControlLit } else { fill_tone }), ui.Color.clear())
     }
     let ty = r.y + (r.h - 20.0) * 0.5
+    let shown = i18n_tr(vs.lang, p.label)
     match p.lead {
-        PillLead.None => view_text(mut vs, r.offset(0.0, ty - r.y).with_h(20.0), clip, p.label, size: TYPE_CHIP, weight: 1, align: 1 | ov, ink: ink, state: st)
+        PillLead.None => view_text(mut vs, r.offset(0.0, ty - r.y).with_h(20.0), clip, shown, size: TYPE_CHIP, weight: 1, align: 1 | ov, ink: ink, state: st)
         PillLead.Symbol { name } => {
-            let (sx, tr) = header_pill_lead_layout(r, p.label, 15.0)
+            let (sx, tr) = header_pill_lead_layout_lang(vs.lang, r, p.label, 15.0)
             view_emit_icon(mut vs, ui.Rect { x: sx, y: r.y + (r.h - 10.0) * 0.5, w: 10.0, h: 10.0 }, clip, name, ICON_SF_SYMBOL | ov, 1, 8.5, IconTint.Role { ink: ink, state: st })
-            view_text(mut vs, tr, clip, p.label, size: TYPE_CHIP, align: ov, weight: 1, ink: ink, state: st)
+            view_text(mut vs, tr, clip, shown, size: TYPE_CHIP, align: ov, weight: 1, ink: ink, state: st)
         }
         PillLead.Dot { signal } => {
-            let (sx, tr) = header_pill_lead_layout(r, p.label, 12.0)
+            let (sx, tr) = header_pill_lead_layout_lang(vs.lang, r, p.label, 12.0)
             view_layer_box(mut vs, ui.Rect { x: sx, y: r.y + (r.h - 6.0) * 0.5, w: 6.0, h: 6.0 }, clip, layer, 3.0, 0.0, vs.th.signal(signal, State.Rest), ui.Color.clear())
-            view_text(mut vs, tr, clip, p.label, size: TYPE_CHIP, align: ov, weight: 1, ink: ink, state: st)
+            view_text(mut vs, tr, clip, shown, size: TYPE_CHIP, align: ov, weight: 1, ink: ink, state: st)
         }
     }
     if hov && p.shortcut.len() > 0 {

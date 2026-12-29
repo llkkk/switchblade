@@ -225,7 +225,7 @@ priv fn ui_emit_chrome(
         let top_is_ans = st.rows.len() > 0 && row_is_answer(st.rows[0])
         let ask_on = !st.overlay.dev_inspect.open && (tab_t == RootTabTarget.AskStage || tab_t == RootTabTarget.AskSubmit) && !top_is_ans && !st.overlay.actions.open && (st.overlay.card is PanelCard.None) && (st.scope is SearchScope.Root) && should_show_ask_hint(st.query, st.rows.len())
         let right = if ask_on {
-            let aw = view_ask_hint_w_for(vs.linux_keys)
+            let aw = view_ask_hint_w_for(vs.lang, vs.linux_keys)
             let ar = ui.Rect.new(PANEL_W - SPINE_X - aw, 16.0, aw, 24.0)
             els.push(UiElement { ref_id: "chrome:ask_hint", role: UiRole.Pill, label: "Ask", shortcut: "Tab", rect: ar, interactive_override: Option<bool>.Some(false) })
             ar.x - 12.0

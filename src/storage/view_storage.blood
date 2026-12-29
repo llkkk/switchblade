@@ -299,7 +299,7 @@ priv fn storage_caption_text(c: StorageCaption, room: f32, age: str) -> str need
 
 priv fn storage_caption(mut vs: LauncherViewState, p: StoragePage, toast: str, right: f32, clip: ui.Rect, dt: f32, now_s: i64) needs { TextMeasure } {
     let reading = if p.free > 0 { "${storage_size(p.free)} free" } else { "" }
-    let width = if p.free > 0 { view_text_w(reading, TYPE_UI, 1) } else { 0.0 }
+    let width = if p.free > 0 { view_text_w_lang(vs.lang, reading, TYPE_UI, 1) } else { 0.0 }
     let now = vs.storage.time
     if vs.storage.caption.step(p, width, now, dt, vs.frame_snap || toast.len() > 0) { vs.any_active = true }
     if toast.len() > 0 {
@@ -323,7 +323,7 @@ priv fn storage_caption(mut vs: LauncherViewState, p: StoragePage, toast: str, r
         storage_reading(mut vs, slot, reading, width, c.width.x)
     } else if c.free > 0 {
         let last = "${storage_size(c.free)} free"
-        storage_reading(mut vs, slot, last, view_text_w(last, TYPE_UI, 1), c.width.x)
+        storage_reading(mut vs, slot, last, view_text_w_lang(vs.lang, last, TYPE_UI, 1), c.width.x)
     }
     vs.fade = fade
     if c.result.x <= 0.0 { return }

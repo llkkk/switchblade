@@ -38,6 +38,10 @@ priv fn dict_tab_label_w(idx: u64) -> f32 needs { TextMeasure } {
     view_text_w(dict_tab_label(dict_tab_from_idx(idx)), TYPE_LABEL, 1)
 }
 
+priv fn dict_tab_label_w_lang(lang: UiLang, idx: u64) -> f32 needs { TextMeasure } {
+    view_text_w_lang(lang, dict_tab_label(dict_tab_from_idx(idx)), TYPE_LABEL, 1)
+}
+
 /// The Thesaurus tab's quiet synonym count with its 5 pt lead, or zero without synonyms.
 priv fn dict_tab_count_w(idx: u64, syn_n: u64) -> f32 needs { TextMeasure } {
     if idx == 1 && syn_n > 0 { 5.0 + view_text_w("$syn_n", TYPE_UI, WEIGHT_TABULAR.to_u64()) } else { 0.0 }
@@ -47,11 +51,15 @@ priv fn dict_tab_count_w(idx: u64, syn_n: u64) -> f32 needs { TextMeasure } {
 /// the hairline. Tabs start flush on `SPINE_X`, `DICT_TAB_GAP` apart; drawing, hover, hit-testing and
 /// the UI snapshot all read this rect.
 priv fn dict_tab_rect(idx: u64, syn_n: u64) -> ui.Rect needs { TextMeasure } {
+    dict_tab_rect_lang(UiLang.En, idx, syn_n)
+}
+
+priv fn dict_tab_rect_lang(lang: UiLang, idx: u64, syn_n: u64) -> ui.Rect needs { TextMeasure } {
     let x: f32 = SPINE_X
     for i: u64 in 0..idx {
-        x = x + dict_tab_label_w(i) + dict_tab_count_w(i, syn_n) + DICT_TAB_GAP
+        x = x + dict_tab_label_w_lang(lang, i) + dict_tab_count_w(i, syn_n) + DICT_TAB_GAP
     }
-    let w = dict_tab_label_w(idx) + dict_tab_count_w(idx, syn_n)
+    let w = dict_tab_label_w_lang(lang, idx) + dict_tab_count_w(idx, syn_n)
     ui.Rect { x: snap_half_pt(x), y: DICT_TAB_Y, w: w.ceil(), h: DICT_DIV_Y - DICT_TAB_Y }
 }
 
@@ -60,8 +68,12 @@ priv fn dict_back_pill_rect() -> ui.Rect {
 }
 
 priv fn hit_test_dict_tab(px: f32, py: f32, syn_n: u64) -> Option<DictTab> needs { TextMeasure } {
+    hit_test_dict_tab_lang(UiLang.En, px, py, syn_n)
+}
+
+priv fn hit_test_dict_tab_lang(lang: UiLang, px: f32, py: f32, syn_n: u64) -> Option<DictTab> needs { TextMeasure } {
     for i: u64 in 0..3 {
-        if hit_test_rect(dict_tab_rect(i, syn_n), 3.0, px, py) {
+        if hit_test_rect(dict_tab_rect_lang(lang, i, syn_n), 3.0, px, py) {
             return Option<DictTab>.Some(dict_tab_from_idx(i))
         }
     }
@@ -77,23 +89,23 @@ priv fn hit_test_dict_back_pill(px: f32, py: f32, has_hist: bool) -> bool {
 priv fn dict_emit_hero(mut vs: LauncherViewState, st: DictState, clip: ui.Rect) needs { TextMeasure } {
     let e = st.entry
     let hw = if e.headword.len() > 0 { e.headword.clone() } else if st.query.len() > 0 { st.query.clone() } else { "Dictionary" }
-    let hw_w = view_text_w(hw, DICT_HEAD_SIZE, WEIGHT_SERIF_BOLD.to_u64())
+    let hw_w = view_text_w_lang(vs.lang, hw, DICT_HEAD_SIZE, WEIGHT_SERIF_BOLD.to_u64())
     dict_text(mut vs, SPINE_X, DICT_HERO_BASE, hw_w + 6.0, clip, hw, size: DICT_HEAD_SIZE, weight: WEIGHT_SERIF_BOLD, ink: Ink.Title, state: State.Selected)
     let x: f32 = snap_half_pt(SPINE_X + hw_w + 12.0)
     if e.syllables.len() > 0 && e.syllables != hw {
-        let sw = view_text_w(e.syllables, TYPE_LABEL, 0)
+        let sw = view_text_w_lang(vs.lang, e.syllables, TYPE_LABEL, 0)
         dict_text(mut vs, x, DICT_HERO_BASE, sw + 4.0, clip, e.syllables, size: TYPE_LABEL, ink: Ink.Faint)
         x = snap_half_pt(x + sw + 10.0)
     }
     if e.pronunciation.len() > 0 {
         let pr = "/${e.pronunciation}/"
-        let pw = view_text_w(pr, TYPE_LABEL, 0)
+        let pw = view_text_w_lang(vs.lang, pr, TYPE_LABEL, 0)
         dict_text(mut vs, x, DICT_HERO_BASE, pw + 4.0, clip, pr, size: TYPE_LABEL, ink: Ink.AccentSoft)
         x = x + pw
     }
     let pos = dict_pos_summary(e)
     if pos.len() > 0 {
-        let pw = view_text_w(pos, TYPE_UI, WEIGHT_ITALIC.to_u64())
+        let pw = view_text_w_lang(vs.lang, pos, TYPE_UI, WEIGHT_ITALIC.to_u64())
         let px = snap_half_pt(DICT_RIGHT - pw - 2.0)
         if px >= x + 16.0 {
             dict_text(mut vs, px, DICT_HERO_BASE, pw + 2.0, clip, pos, size: TYPE_UI, weight: WEIGHT_ITALIC, align: 2, ink: Ink.Quiet)
@@ -111,10 +123,10 @@ priv fn dict_emit_tabs(mut vs: LauncherViewState, st: DictState, hw: str, clip: 
     let tabs_r: f32 = SPINE_X
     for ti: u64 in 0..3 {
         let t = dict_tab_from_idx(ti)
-        let r = dict_tab_rect(ti, syn_n)
+        let r = dict_tab_rect_lang(vs.lang, ti, syn_n)
         let active = t == st.tab
         let hov = view_track_hover(mut vs, r)
-        let lw = dict_tab_label_w(ti)
+        let lw = dict_tab_label_w_lang(vs.lang, ti)
         let ink = if active { Ink.Title } else if hov { Ink.Text } else { Ink.Faint }
         dict_text(mut vs, r.x, DICT_TAB_BASE, lw + 4.0, clip, dict_tab_label(t), size: TYPE_LABEL, weight: 1, ink: ink, state: if active { State.Selected } else { State.Rest })
         if ti == 1 && syn_n > 0 {

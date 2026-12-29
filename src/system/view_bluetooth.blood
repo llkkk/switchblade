@@ -44,7 +44,7 @@ priv fn bluetooth_emit_row(mut vs: LauncherViewState, d: BluetoothDevice, ry: f3
             bluetooth_emit_gauge(mut vs, right, cy, pct, vs.th.ink_color(ink, st, 1.0), clip)
             right = right - BT_GAUGE_W - BT_GAUGE_GAP
         }
-        let width = view_text_w(part.text, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM.to_u64()) + 2.0
+        let width = view_text_w_lang(vs.lang, part.text, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM.to_u64()) + 2.0
         let rect = ui.Rect.new(right - width, cy - 10.5, width, 21.0)
         view_ink_text(mut vs, rect, clip, part.text, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM, 2, ink, st)
         right = rect.x - INSET_OUTER
@@ -52,7 +52,7 @@ priv fn bluetooth_emit_row(mut vs: LauncherViewState, d: BluetoothDevice, ry: f3
 
     let width = right - ROW_TEXT_X
     if d.connected {
-        width = std.num.min(width - PAD_INNER - BT_DOT, view_text_w(d.name, TYPE_ROW, 1) + 2.0)
+        width = std.num.min(width - PAD_INNER - BT_DOT, view_text_w_lang(vs.lang, d.name, TYPE_ROW, 1) + 2.0)
         let dot = ui.Rect.new(ROW_TEXT_X + width + PAD_INNER, cy - BT_DOT * 0.5, BT_DOT, BT_DOT)
         view_fill(mut vs, dot, clip, BT_DOT * 0.5, vs.th.ink_color(Ink.Ok, State.Rest, 1.0))
     }

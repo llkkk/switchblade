@@ -9,7 +9,7 @@ priv const REC_HINTS_GAP: f32 = 12.0
 /// hover, pointer dispatch and inspection. Don't leave controls active through the closing fade.
 priv fn pop_footer_hint(mut vs: LauncherViewState, lay: PopLayout, edge: f32, fy: f32, label: str, keys: str, clip: ui.Rect) -> f32 needs { TextMeasure } {
     let cw = mini_keycaps_w_for(keys, vs.linux_keys)
-    let lw = view_text_w(label, TYPE_UI, 1)
+    let lw = view_text_w_lang(vs.lang, label, TYPE_UI, 1)
     let w = cw + REC_HINT_GAP + lw
     let lx = if label == "Delete" || label == "Remove" { edge } else { edge - w }
     let right = lx + w
@@ -33,7 +33,7 @@ priv fn pop_item_title(mut vs: LauncherViewState, lay: PopLayout, icon_path: str
         view_emit_icon(mut vs, icon_r, clip, symbol, ICON_SF_SYMBOL | RUN_OV, 1, 12.0, IconTint.Role { ink: Ink.Quiet, state: State.Rest })
     }
     let name_w = right - lay.ox - REC_HINTS_GAP - POP_TEXT_X
-    view_text(mut vs, lay.place(POP_TEXT_X, y, name_w, 20.0), clip, view_fit_text(title, name_w, TYPE_UI, 1), size: TYPE_UI, weight: 1, align: RUN_OV, ink: Ink.Text)
+    view_text(mut vs, lay.place(POP_TEXT_X, y, name_w, 20.0), clip, view_fit_text_lang(vs.lang, title, name_w, TYPE_UI, 1), size: TYPE_UI, weight: 1, align: RUN_OV, ink: Ink.Text)
 }
 
 priv fn view_emit_hotkey_recorder(mut vs: LauncherViewState, rec: HotkeyRecorderState, lay: PopLayout, clip: ui.Rect) needs { TextMeasure } {
@@ -48,7 +48,7 @@ priv fn view_emit_hotkey_recorder(mut vs: LauncherViewState, rec: HotkeyRecorder
     }
     if rec.note.len() > 0 {
         let note = lay.place(POP_SPINE_X, y + REC_BODY_STEP - 1.0, POP_W - POP_SPINE_X * 2.0, 20.0)
-        view_text(mut vs, note, clip, view_fit_text(rec.note, note.w, TYPE_UI, 0), size: TYPE_UI, align: 1 | RUN_OV, ink: if rec.pending is .Some { Ink.Text } else { Ink.Warn })
+        view_text(mut vs, note, clip, view_fit_text_lang(vs.lang, rec.note, note.w, TYPE_UI, 0), size: TYPE_UI, align: 1 | RUN_OV, ink: if rec.pending is .Some { Ink.Text } else { Ink.Warn })
     }
 
     let fy = REC_LINE_H + REC_BODY_H

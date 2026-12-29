@@ -194,7 +194,8 @@ priv fn view_ink_text(
     st: State,
 ) {
     let (r, g, b, a) = vs.th.glyph_rgba(ink, st)
-    let (off, len) = view_push_text(mut vs.text, txt)
+    let shown = i18n_tr(vs.lang, txt)
+    let (off, len) = view_push_text(mut vs.text, shown)
     encode_text_run(mut vs.buffers, rect, clip, off, len, size, weight, align, r, g, b, view_fade_a8(a, vs.fade))
 }
 
@@ -233,7 +234,8 @@ priv fn view_ink_text_hl(
     st: State,
     hl_mask: u64,
 ) needs { TextMeasure } {
-    if hl_mask == 0 {
+    // Localized copy is re-flowed as one run: the English match mask indexes the source bytes.
+    if hl_mask == 0 || (vs.lang is UiLang.Zh && i18n_has_zh(txt)) {
         view_ink_text(mut vs, rect, clip, txt, size, weight, align, hl_ink, st)
     } else {
         let base = vs.th.ink_row(base_ink, st)
@@ -243,14 +245,14 @@ priv fn view_ink_text_hl(
         let x: f32 = if al == 0 {
             rect.x
         } else {
-            let total_w = view_text_w(txt, size, weight.to_u64())
+            let total_w = view_text_w_lang(vs.lang, txt, size, weight.to_u64())
             if al == 1 { rect.x + (rect.w - total_w) * 0.5 } else { rect.x + rect.w - total_w }
         }
         let from: u64 = 0
         while from < txt.len() {
             let (to, lit) = hl_next_span(txt, from, hl_mask)
             if to <= from { break () }
-            let seg_w: f32 = view_text_w(txt[from..to], size, weight.to_u64())
+            let seg_w: f32 = view_text_w_lang(vs.lang, txt[from..to], size, weight.to_u64())
             let r8: u8 = if lit { hi.r8() } else { base.r8() }
             let g8: u8 = if lit { hi.g8() } else { base.g8() }
             let b8: u8 = if lit { hi.b8() } else { base.b8() }
@@ -350,4 +352,10 @@ priv fn view_fit_text(s: str, max_w: f32, size: f32, weight: u64) -> str needs {
     }
     let head = std.text.trim_end(s[0..lo])
     "$head$ell"
+}
+
+/// Localize a UI label first, then fit it to `max_w`, so drawing and truncation share one language.
+priv fn view_fit_text_lang(lang: UiLang, s: str, max_w: f32, size: f32, weight: u64) -> str needs { TextMeasure } {
+    let shown = i18n_tr(lang, s)
+    view_fit_text(shown, max_w, size, weight)
 }

@@ -99,6 +99,8 @@ pub struct LauncherViewState {
     pub frame_snap: bool = false
     pub mode_fade_p: f32 = 1.0
     pub mode_fade_dir: f32 = 0.0
+    /// Active UI language; text primitives translate fixed copy and interpolated status lines.
+    pub lang: UiLang = UiLang.En
 }
 
 /// Per-frame rendering options bundled to keep call sites self-documenting.
@@ -136,6 +138,12 @@ pub layer TextMeasure.Fixed: TextMeasure {
 /// never drift apart.
 pub fn view_text_w(txt: str, size_pt: f32, weight: u64) -> f32 needs { TextMeasure } {
     TextMeasure.width_pt(txt, (size_pt * 16.0).round().to_u64(), weight)
+}
+
+/// Width of `txt` after UI localization, so a label's pill and alignment use the language it draws in.
+pub fn view_text_w_lang(lang: UiLang, txt: str, size_pt: f32, weight: u64) -> f32 needs { TextMeasure } {
+    let shown = i18n_tr(lang, txt)
+    TextMeasure.width_pt(shown, (size_pt * 16.0).round().to_u64(), weight)
 }
 
 /// True when (`px`, `py`) is inside `r` grown by a forgiving margin of `pad` points: every click

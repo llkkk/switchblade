@@ -116,7 +116,7 @@ priv fn view_emit_currency_row(mut vs: LauncherViewState, idx: u64, ry: f32, is_
 
 /// The picker: a search field in the header, then every match with its code, name and the saved one checked.
 priv fn render_settings_currency_page(mut vs: LauncherViewState, glass: GlassConfig, query: str, sel: u64, scroll: f32, saved: str, toast: str, clip: ui.Rect) needs { TextMeasure } {
-    let w = view_text_w(query, TYPE_SEARCH, 0)
+    let w = view_text_w_lang(vs.lang, query, TYPE_SEARCH, 0)
     vs.query_caret_x = w
     vs.query_sel_x0 = w
     vs.query_sel_x1 = w

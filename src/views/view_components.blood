@@ -262,7 +262,7 @@ priv const SCOPE_PILL_RECT: ui.Rect = ui.Rect { x: HEADER_INSET_X, y: HEADER_PIL
 /// Root's scope pill at the head of the search row (an active Quicklink, the Files scope). Caps width
 /// so a long tab-derived Quicklink name never crushes the search input, and records width for click-to-exit.
 priv fn view_emit_scope_pill(mut vs: LauncherViewState, symbol: str, name: str, clip: ui.Rect) -> f32 needs { TextMeasure } {
-    let nw = view_text_w(name, TYPE_LABEL, 1)
+    let nw = view_text_w_lang(vs.lang, name, TYPE_LABEL, 1)
     let pill_w = std.num.min(nw + 38.0, 220.0)
     vs.scope_pill_w = pill_w
     let pill = SCOPE_PILL_RECT.with_w(pill_w)
@@ -337,7 +337,7 @@ priv fn view_emit_empty_state(mut vs: LauncherViewState, es: EmptyState, clip: u
     }
     if has_hint {
         let cy = snap_half_pt(y + 14.0)
-        let lw = view_text_w(es.hint_label, TYPE_UI, 1)
+        let lw = view_text_w_lang(vs.lang, es.hint_label, TYPE_UI, 1)
         let kw = mini_keycaps_w_for(es.hint_keys, vs.linux_keys)
         let gap: f32 = 7.0
         let row_w = lw + gap + kw

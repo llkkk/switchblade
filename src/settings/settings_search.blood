@@ -125,6 +125,18 @@ priv fn setting_score_row(m: SettingMeta, platform: Platform, terms: Vec<str>, i
     let kws = m.keywords_on(platform)
     let sec_slug = m.section.slug()
     let spec_term = terms[info.first_spec_ix]
+    // Chinese display titles are searchable directly (e.g. "剪贴板" finds Clipboard History).
+    let zh_title = i18n_tr(UiLang.Zh, title)
+    if zh_title != title {
+        let all_zh = true
+        for t in terms {
+            if setting_is_qualifier(t) { continue () }
+            if find_sub_from(zh_title, t, 0) is .None { all_zh = false }
+        }
+        let zh_len: u64 = 0
+        for t in terms { zh_len = zh_len + t.len() }
+        if all_zh { return MatchReceipt { class: MatchClass.Exact, lexical_cb: 600 + 300 * zh_len.to_i64(), hl_mask64: 0 } }
+    }
     if !setting_ascii_icontains(title, spec_term)
         && !(find_sub_from(kws, spec_term, 0) is .Some)
         && !(find_sub_from(sec_slug, spec_term, 0) is .Some) {

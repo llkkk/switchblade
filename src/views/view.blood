@@ -94,19 +94,19 @@ priv fn should_show_ask_hint(query: str, row_count: u64) -> bool {
 priv const ASK_SYMBOL: str = "bubble.left.fill"
 
 /// Width of the top-right `Ask ⇥` hint for the active keycap style, from its chat bubble to the keycap's right edge.
-priv fn view_ask_hint_w_for(linux_keys: bool) -> f32 needs { TextMeasure } {
-    20.0 + view_text_w("Ask", TYPE_UI, 1) + 6.0 + footer_keycap_w(view_key_label(linux_keys, "⇥"))
+priv fn view_ask_hint_w_for(lang: UiLang, linux_keys: bool) -> f32 needs { TextMeasure } {
+    20.0 + view_text_w_lang(lang, "Ask", TYPE_UI, 1) + 6.0 + footer_keycap_w(view_key_label(linux_keys, "⇥"))
 }
 
 /// Width of the top-right `Ask ⇥` hint on macOS.
 priv fn view_ask_hint_w() -> f32 needs { TextMeasure } {
-    view_ask_hint_w_for(false)
+    view_ask_hint_w_for(UiLang.En, false)
 }
 
 /// The `Ask ⇥` hint in the search row, ending flush at `PANEL_W - SPINE_X` and centred on the
 /// search text's line.
 priv fn view_emit_ask_hint(mut vs: LauncherViewState, full_clip: ui.Rect) needs { TextMeasure } {
-    let aw = view_text_w("Ask", TYPE_UI, 1)
+    let aw = view_text_w_lang(vs.lang, "Ask", TYPE_UI, 1)
     let lbl = view_key_label(vs.linux_keys, "⇥")
     let cw = footer_keycap_w(lbl)
     let x0 = PANEL_W - SPINE_X - (20.0 + aw + 6.0 + cw)
@@ -257,7 +257,7 @@ priv fn view_emit_root_row(
         }
     } else {
         let show_kind = root_row_show_kind_label(row, hide_row_types)
-        let kind_w: f32 = if show_kind { view_text_w(row.kind_label, TYPE_UI, 0) } else { 0.0 }
+        let kind_w: f32 = if show_kind { view_text_w_lang(vs.lang, row.kind_label, TYPE_UI, 0) } else { 0.0 }
         let pin_glyph = row.is_pinned && !grouped
         let pin_w: f32 = if pin_glyph { if show_kind { 15.0 } else { 11.0 } } else { 0.0 }
         if pin_glyph {
@@ -394,7 +394,7 @@ priv fn view_emit_root_body(
         let top_is_ans = rows.len() > 0 && row_is_answer(rows[0])
         let is_ask_tab = tab_target == RootTabTarget.AskStage || tab_target == RootTabTarget.AskSubmit
         let show_ask = is_ask_tab && !top_is_ans && !actions.open && !vs.card_open && opts.scope is SearchScope.Root && should_show_ask_hint(query, rows.len())
-        let input_w = if show_ask { PANEL_W - SPINE_X * 2.0 - view_ask_hint_w_for(vs.linux_keys) - 16.0 } else { PANEL_W - SPINE_X * 2.0 }
+        let input_w = if show_ask { PANEL_W - SPINE_X * 2.0 - view_ask_hint_w_for(vs.lang, vs.linux_keys) - 16.0 } else { PANEL_W - SPINE_X * 2.0 }
         let ghost = if opts.inline_ghost && !opts.query_sel_all && opts.cursor_at_end && query.len() > 0 && rows.len() > 0 && !top_is_ans {
             inline_ghost_suffix(query, rows[0].title)
         } else {
@@ -498,6 +498,7 @@ priv fn render_launcher(
     vs.footer_hits.clear()
     vs.settings_tabs.clear()
     vs.alias_rows.clear()
+    vs.lang = st.lang
     vs.actions_open = st.overlay.actions.open
     let t_s = t_ns.to_f64() / 1000000000.0
     let (cur_h, panel_moving) = view_drive_panel_height(mut vs, if template_form_open(st) { PANEL_H } else { app_target_panel_height(st) }, options.expand_spring, options, t_s)

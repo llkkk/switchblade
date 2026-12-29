@@ -81,7 +81,7 @@ priv fn view_emit_app_icon_drill(mut vs: LauncherViewState, ry: f32, summary: st
 /// Permission status pill on the right spine: readable, not yet asked, or blocked.
 priv fn view_emit_perm_state_pill(mut vs: LauncherViewState, cy: f32, state: PermState, denied_lbl: str, clip: ui.Rect) needs { TextMeasure } {
     let label = if state is PermState.Denied { denied_lbl.clone() } else { state.label() }
-    let w = header_pill_lead_w(label)
+    let w = header_pill_lead_w_lang(vs.lang, label)
     let r = ui.Rect { x: PANEL_W - SPINE_X - w, y: cy - HEADER_PILL_H * 0.5, w, h: HEADER_PILL_H }
     match state {
         PermState.Granted | PermState.Limited => view_emit_header_pill(mut vs, r, HeaderPill { label, lead: PillLead.Dot { signal: Signal.Ok }, ink: Ink.Quiet }, clip)
@@ -207,27 +207,27 @@ priv fn view_emit_settings_row(mut vs: LauncherViewState, s: SettingsSnapshot, r
         SettingRow.ClipInSearch => view_emit_widget_switch(mut vs, cy, s.clip_in_search, clip)
         SettingRow.FilesInSearch => view_emit_widget_switch(mut vs, cy, s.files_in_search, clip)
         SettingRow.DefaultCurrency => view_emit_settings_drill(mut vs, cy, s.default_currency, is_sel, clip)
-        SettingRow.ExtensionsFolder => view_emit_settings_drill(mut vs, cy, view_fit_text(extensions_folder_label(s.platform), 320.0, TYPE_LABEL, 0), is_sel, clip)
+        SettingRow.ExtensionsFolder => view_emit_settings_drill(mut vs, cy, view_fit_text_lang(vs.lang, extensions_folder_label(s.platform), 320.0, TYPE_LABEL, 0), is_sel, clip)
         SettingRow.OpenCodeUrl => {
             let st_lbl = oc_conn_label(s.opencode_conn)
-            let url_lbl = view_fit_text(s.opencode_url_label, if st_lbl.len() > 0 { 220.0 } else { 300.0 }, TYPE_LABEL, 0)
+            let url_lbl = view_fit_text_lang(vs.lang, s.opencode_url_label, if st_lbl.len() > 0 { 220.0 } else { 300.0 }, TYPE_LABEL, 0)
             view_emit_settings_drill(mut vs, cy, url_lbl, is_sel, clip)
             if st_lbl.len() > 0 {
-                let pw = header_pill_lead_w(st_lbl)
-                let url_w = view_text_w(url_lbl, TYPE_LABEL, 0) + 26.0
+                let pw = header_pill_lead_w_lang(vs.lang, st_lbl)
+                let url_w = view_text_w_lang(vs.lang, url_lbl, TYPE_LABEL, 0) + 26.0
                 let pr = ui.Rect { x: right - url_w - pw, y: cy - HEADER_PILL_H * 0.5, w: pw, h: HEADER_PILL_H }
                 view_emit_header_pill(mut vs, pr, HeaderPill { label: st_lbl, lead: PillLead.Dot { signal: oc_conn_signal(s.opencode_conn) }, ink: Ink.Quiet }, clip)
             }
         }
         SettingRow.OpenCodePassword => view_emit_settings_drill(mut vs, cy, oc_password_state_label(s.opencode_password_set), is_sel, clip)
         SettingRow.OpenCodeCliHint => view_emit_settings_value(mut vs, cy, "switchblade ctl opencode-url <url>", is_sel, clip)
-        SettingRow.AiCommandsModel => view_emit_settings_drill(mut vs, cy, view_fit_text(s.ai_model_label, 280.0, TYPE_LABEL, 0), is_sel, clip)
+        SettingRow.AiCommandsModel => view_emit_settings_drill(mut vs, cy, view_fit_text_lang(vs.lang, s.ai_model_label, 280.0, TYPE_LABEL, 0), is_sel, clip)
         SettingRow.ScreenShare => view_emit_widget_switch(mut vs, cy, s.screen_share_private, clip)
         SettingRow.AutoUpdates => view_emit_widget_switch(mut vs, cy, s.auto_updates, clip)
         SettingRow.CheckUpdates => {
             let lbl = if s.update_pill.len() > 0 { s.update_pill.clone() } else { "v$SWITCHBLADE_VERSION · Local" }
             if s.update_ready {
-                let w = header_pill_lead_w(lbl)
+                let w = header_pill_lead_w_lang(vs.lang, lbl)
                 let r = ui.Rect { x: right - w, y: cy - HEADER_PILL_H * 0.5, w, h: HEADER_PILL_H }
                 view_emit_header_pill(mut vs, r, HeaderPill { label: lbl, lead: PillLead.Dot { signal: Signal.Ok }, ink: Ink.Title }, clip)
             } else {

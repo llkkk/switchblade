@@ -124,8 +124,8 @@ priv fn dict_emit_sense(mut vs: LauncherViewState, s: DictSense, y0: f32, clip: 
     let reg = if s.register.len() > 0 { "(${s.register}) " } else { "" }
     // The register label draws in italic but wraps measured upright: narrow the measure by any
     // width the italic adds so the first line still ends inside the spine.
-    let rw: f32 = if reg.len() > 0 { view_text_w(reg, TYPE_TITLE_SM, WEIGHT_ITALIC.to_u64()) } else { 0.0 }
-    let reg_slack: f32 = if reg.len() > 0 { std.num.max(rw - view_text_w(reg, TYPE_TITLE_SM, 0), 0.0) } else { 0.0 }
+    let rw: f32 = if reg.len() > 0 { view_text_w_lang(vs.lang, reg, TYPE_TITLE_SM, WEIGHT_ITALIC.to_u64()) } else { 0.0 }
+    let reg_slack: f32 = if reg.len() > 0 { std.num.max(rw - view_text_w_lang(vs.lang, reg, TYPE_TITLE_SM, 0), 0.0) } else { 0.0 }
     let lines = dict_wrap_lines("$reg${s.definition}", 6, tw - reg_slack, TYPE_TITLE_SM, 0)
     let base0 = y0 + 15.0
     if draw {
@@ -169,8 +169,8 @@ priv fn dict_emit_derivs(mut vs: LauncherViewState, derivs: Vec<DictDeriv>, y0: 
     let y: f32 = y0 + 22.0
     let x: f32 = SPINE_X
     for d in derivs {
-        let lw = view_text_w(d.lemma, TYPE_LABEL, 1)
-        let pw: f32 = if d.pos.len() > 0 { 5.0 + view_text_w(d.pos, TYPE_UI, WEIGHT_ITALIC.to_u64()) } else { 0.0 }
+        let lw = view_text_w_lang(vs.lang, d.lemma, TYPE_LABEL, 1)
+        let pw: f32 = if d.pos.len() > 0 { 5.0 + view_text_w_lang(vs.lang, d.pos, TYPE_UI, WEIGHT_ITALIC.to_u64()) } else { 0.0 }
         if x > SPINE_X && x + sep_w + lw + pw > DICT_RIGHT {
             x = SPINE_X
             y = y + 22.0
@@ -203,7 +203,7 @@ priv fn dict_emit_definitions_tab(mut vs: LauncherViewState, e: DictEntry, scrol
             y = y + 14.0
         }
         if draw {
-            let pw = view_text_w(g.pos, TYPE_LABEL, WEIGHT_ITALIC_MEDIUM.to_u64())
+            let pw = view_text_w_lang(vs.lang, g.pos, TYPE_LABEL, WEIGHT_ITALIC_MEDIUM.to_u64())
             dict_text(mut vs, SPINE_X, y + 13.0, pw + 4.0, clip, g.pos, size: TYPE_LABEL, weight: WEIGHT_ITALIC_MEDIUM, ink: Ink.AccentSoft)
             if g.inflection.len() > 0 {
                 let ix = SPINE_X + pw + 8.0
@@ -341,7 +341,7 @@ priv fn dict_emit_thesaurus_tab(mut vs: LauncherViewState, st: DictState, scroll
             let g = e.thes_groups[gi]
             let gl = lay.groups[gi]
             let hdr = if g.pos.len() > 0 { g.pos.clone() } else { "synonyms" }
-            let hw = view_text_w(hdr, TYPE_LABEL, WEIGHT_ITALIC_MEDIUM.to_u64())
+            let hw = view_text_w_lang(vs.lang, hdr, TYPE_LABEL, WEIGHT_ITALIC_MEDIUM.to_u64())
             dict_text(mut vs, SPINE_X, gl.head_y + 13.0, hw + 4.0, clip, hdr, size: TYPE_LABEL, weight: WEIGHT_ITALIC_MEDIUM, ink: Ink.AccentSoft)
             if numbered && g.num.len() > 0 {
                 dict_text(mut vs, SPINE_X + hw + 8.0, gl.head_y + 13.0, 120.0, clip, "sense ${g.num}", size: TYPE_UI, ink: Ink.Faint)
@@ -371,7 +371,7 @@ priv fn dict_emit_lineage(mut vs: LauncherViewState, roots: Vec<DictRoot>, y0: f
     if !draw { return bottom }
     let lang_w: f32 = 0.0
     for rt in roots {
-        lang_w = std.num.max(lang_w, view_text_w(rt.lang, TYPE_UI, 0))
+        lang_w = std.num.max(lang_w, view_text_w_lang(vs.lang, rt.lang, TYPE_UI, 0))
     }
     let lang_x: f32 = SPINE_X + 20.0
     let form_x: f32 = if lang_w > 0.0 { snap_half_pt(lang_x + lang_w + 12.0) } else { lang_x }
@@ -388,7 +388,7 @@ priv fn dict_emit_lineage(mut vs: LauncherViewState, roots: Vec<DictRoot>, y0: f
         if rt.lang.len() > 0 {
             dict_text(mut vs, lang_x, base, lang_w + 4.0, clip, rt.lang, size: TYPE_UI, ink: Ink.Faint)
         }
-        let fw = view_text_w(rt.form, TYPE_LABEL, WEIGHT_SERIF_BOLD.to_u64())
+        let fw = view_text_w_lang(vs.lang, rt.form, TYPE_LABEL, WEIGHT_SERIF_BOLD.to_u64())
         dict_text(mut vs, form_x, base, fw + 4.0, clip, rt.form, size: TYPE_LABEL, weight: WEIGHT_SERIF_BOLD, ink: Ink.Title)
         let gl = dict_strip_outer_quotes(rt.gloss)
         if gl.len() > 0 {
@@ -408,7 +408,7 @@ priv fn dict_emit_etymology_tab(mut vs: LauncherViewState, e: DictEntry, scroll_
     }
     let y: f32 = DICT_BODY_TOP + DICT_BODY_PAD - scroll_y
     if draw {
-        let ow = view_text_w("ORIGIN", TYPE_MICRO, 2)
+        let ow = view_text_w_lang(vs.lang, "ORIGIN", TYPE_MICRO, 2)
         dict_text(mut vs, SPINE_X, y + 11.0, ow + 4.0, clip, "ORIGIN", size: TYPE_MICRO, weight: 2, ink: Ink.AccentSoft)
         if e.etym_era.len() > 0 {
             let ex = SPINE_X + ow

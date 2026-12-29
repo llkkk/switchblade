@@ -153,19 +153,23 @@ priv fn chat_model_pill_label(chat: ChatState) -> str {
 }
 
 /// Rect for the clickable header model badge (left of any status pill, or on the right spine).
-priv fn chat_model_pill_rect(chat: ChatState) -> ui.Rect needs { TextMeasure } {
+priv fn chat_model_pill_rect_lang(lang: UiLang, chat: ChatState) -> ui.Rect needs { TextMeasure } {
     let mlbl = chat_model_pill_label(chat)
     if mlbl.len() == 0 { return ui.Rect.zero() }
     let slbl = chat_status_pill_label(chat)
-    let status_w = if slbl.len() > 0 { header_pill_lead_w(slbl) + 8.0 } else { 0.0 }
-    let mw = std.num.min(view_text_w(mlbl, TYPE_CHIP, 1) + 22.0, 210.0)
+    let status_w = if slbl.len() > 0 { header_pill_lead_w_lang(lang, slbl) + 8.0 } else { 0.0 }
+    let mw = std.num.min(view_text_w_lang(lang, mlbl, TYPE_CHIP, 1) + 22.0, 210.0)
     let base = header_pill_rect(mw)
     base.offset(-status_w, 0.0)
 }
 
+priv fn chat_model_pill_rect(chat: ChatState) -> ui.Rect needs { TextMeasure } {
+    chat_model_pill_rect_lang(UiLang.En, chat)
+}
+
 /// Hit-test the clickable header model badge.
-priv fn hit_test_chat_model_pill(px: f32, py: f32, chat: ChatState) -> bool needs { TextMeasure } {
-    let r = chat_model_pill_rect(chat)
+priv fn hit_test_chat_model_pill(px: f32, py: f32, chat: ChatState, lang: UiLang) -> bool needs { TextMeasure } {
+    let r = chat_model_pill_rect_lang(lang, chat)
     r.w > 0.0 && hit_test_rect(r, 2.0, px, py)
 }
 
@@ -197,9 +201,9 @@ priv fn chat_emit_header(
     let needs_perm: bool = ChatState.needs_permission(chat)
     let status_lbl: str = chat_status_pill_label(chat)
     let show_pill: bool = status_lbl.len() > 0
-    let pill_r = header_pill_rect(if show_pill { header_pill_lead_w(status_lbl) } else { 0.0 })
+    let pill_r = header_pill_rect(if show_pill { header_pill_lead_w_lang(vs.lang, status_lbl) } else { 0.0 })
     let model_lbl: str = chat_model_pill_label(chat)
-    let model_r = if model_lbl.len() > 0 { chat_model_pill_rect(chat) } else { ui.Rect.zero() }
+    let model_r = if model_lbl.len() > 0 { chat_model_pill_rect_lang(vs.lang, chat) } else { ui.Rect.zero() }
     let reserve_w = if show_pill && model_r.w > 0.0 {
         pill_r.w + 8.0 + model_r.w
     } else if model_r.w > 0.0 {
@@ -215,7 +219,7 @@ priv fn chat_emit_header(
     view_emit_mode_header(mut vs, query, query_w_pt, ph, reserve_w, SearchInputOptions { sel_all: opts.query_sel_all, hide_caret: actions_open || chat.picker.open }, full_clip)
     if model_r.w > 0.0 {
         view_emit_header_pill(mut vs, model_r, HeaderPill {
-            label: view_fit_text(model_lbl, model_r.w - 16.0, TYPE_CHIP, 1),
+            label: view_fit_text_lang(vs.lang, model_lbl, model_r.w - 16.0, TYPE_CHIP, 1),
             fill: if chat.picker.open { GlassTone.ControlLit } else { GlassTone.Card },
             rim: GlassTone.ControlRim,
             ink: Ink.Quiet,
@@ -642,7 +646,7 @@ priv fn chat_emit_footer(mut vs: LauncherViewState, chat: ChatState, toast: str,
     if ChatState.is_live(chat) && toast.len() == 0 {
         view_emit_keycap(mut vs, SPINE_X, FOOTER_CAP_Y, 32.0, "Esc", full_clip, LAYER_OV_ROUND)
         view_ink_text(mut vs, ui.Rect { x: SPINE_X + 38.0, y: FOOTER_CAP_Y, w: 60.0, h: 20.0 }, full_clip, "Stop", TYPE_UI, 1, RUN_OV, Ink.Quiet, State.Rest)
-        let stop_w: f32 = 38.0 + view_text_w("Stop", TYPE_UI, 1)
+        let stop_w: f32 = 38.0 + view_text_w_lang(vs.lang, "Stop", TYPE_UI, 1)
         vs.footer_hits.push(FooterHit { rect: ui.Rect { x: SPINE_X - 6.0, y: FOOTER_CAP_Y - 3.0, w: stop_w + 12.0, h: 26.0 }, label: "Stop", key: "Esc" })
     } else {
         let foot_lbl = if chat.result_title.len() > 0 {

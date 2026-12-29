@@ -58,7 +58,7 @@ priv fn vm_emit_clip_meta_row(mut vs: LauncherViewState, y: f32, label: str, val
 /// Split-pane left-column title + optional right-aligned trigger keyword (`Snippets`, `Quicklinks`).
 priv fn view_emit_split_keyword_row(mut vs: LauncherViewState, ry: f32, name: str, keyword: str, is_sel: bool, clip: ui.Rect) needs { TextMeasure } {
     let right = SPLIT_CONTENT_RIGHT
-    let kw_w: f32 = if keyword.len() > 0 { view_text_w(keyword, TYPE_UI, 0) + 2.0 } else { 0.0 }
+    let kw_w: f32 = if keyword.len() > 0 { view_text_w_lang(vs.lang, keyword, TYPE_UI, 0) + 2.0 } else { 0.0 }
     let name_w = right - kw_w - (if kw_w > 0.0 { 10.0 } else { 0.0 }) - ROW_TEXT_X
     view_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: ry + 7.5, w: name_w, h: 21.0 }, clip, name, TYPE_BODY, 0, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
     if kw_w > 0.0 {

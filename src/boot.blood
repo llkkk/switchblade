@@ -197,6 +197,7 @@ pub fn app_boot(host: HostHandle, args: Vec<str>, options: CliOptions, reuse_hos
     }
     let st = LauncherState {
         platform,
+        lang: ui_lang_resolve(options.lang, std.os.env("SWITCHBLADE_LANG") ?? ""),
         home: home.clone(),
         demo: options.demo,
         headless: options.headless,

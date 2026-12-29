@@ -110,10 +110,10 @@ priv fn vm_emit_syntax_line(
 ) needs { TextMeasure } {
     for sp in cl.spans {
         if sp.end > sp.start && !syntax_is_blank_slice(cl.text, sp.start, sp.end) {
-            let prefix_w: f32 = if sp.start == 0 { 0.0 } else { view_text_w(cl.text[0..sp.start].clone(), fsz, 4) }
+            let prefix_w: f32 = if sp.start == 0 { 0.0 } else { view_text_w_lang(vs.lang, cl.text[0..sp.start].clone(), fsz, 4) }
             let sx: f32 = x0 + prefix_w
             let seg: str = cl.text[sp.start..sp.end].clone()
-            let seg_w: f32 = view_text_w(seg, fsz, 4)
+            let seg_w: f32 = view_text_w_lang(vs.lang, seg, fsz, 4)
             let rem_w: f32 = text_right - sx
             let box_w = std.num.max(rem_w, seg_w + 4.0)
             view_ink_text(mut vs, ui.Rect { x: sx, y: ly, w: box_w, h: 18.0 }, clip, seg, fsz, 4, 0, syntax_tok_ink(sp.tok), State.Rest)
@@ -190,7 +190,7 @@ priv fn vm_emit_clip_preview_pane(mut vs: LauncherViewState, clip: ClipEntry, he
             vm_emit_clip_meta_row(mut vs, next_y, "Text", "Scanning…", full_clip)
         } else if clip.ocr_text.len() > 0 && next_y + 17.0 <= LIST_BOTTOM {
             let ocr_lines = clip_preview_lines(clip.ocr_text, 3, 46)
-            if ocr_lines.len() == 1 && view_text_w(ocr_lines[0], TYPE_MICRO, 0) <= SPLIT_DETAIL_W - 108.0 {
+            if ocr_lines.len() == 1 && view_text_w_lang(vs.lang, ocr_lines[0], TYPE_MICRO, 0) <= SPLIT_DETAIL_W - 108.0 {
                 vm_emit_clip_meta_row(mut vs, next_y, "Text", ocr_lines[0], full_clip)
             } else if ocr_lines.len() > 0 {
                 view_rule(mut vs, ui.Rect { x: SPLIT_DETAIL_X, y: next_y - 4.0, w: SPLIT_DETAIL_W, h: RULE_W }, full_clip, view_glass_themed(vs.th, GlassTone.Hairline))

@@ -495,7 +495,7 @@ priv fn view_emit_model_choice_row(
         view_fill(mut vs, r, clip, 7.0, view_glass_themed(vs.th, tone))
     }
     let right_pad: f32 = if c.free { 52.0 } else { 12.0 }
-    let sub_w: f32 = std.num.min(view_text_w(c.subtitle, TYPE_MICRO, 0) + 8.0, 140.0)
+    let sub_w: f32 = std.num.min(view_text_w_lang(vs.lang, c.subtitle, TYPE_MICRO, 0) + 8.0, 140.0)
     let title_x: f32 = r.x + 26.0
     let title_w: f32 = std.num.max(r.w - 26.0 - right_pad - sub_w - 8.0, 80.0)
     if is_cur {
@@ -507,7 +507,7 @@ priv fn view_emit_model_choice_row(
     }
     view_ink_text(
         mut vs, ui.Rect { x: title_x, y: r.y, w: title_w, h: r.h },
-        clip, view_fit_text(c.title, title_w, TYPE_LABEL, 0),
+        clip, view_fit_text_lang(vs.lang, c.title, title_w, TYPE_LABEL, 0),
         TYPE_LABEL, 0, flags,
         if is_sel { Ink.Title } else { Ink.Text },
         if is_sel { State.Selected } else { State.Rest },
@@ -516,7 +516,7 @@ priv fn view_emit_model_choice_row(
         let sx = r.x + r.w - right_pad - sub_w
         view_ink_text(
             mut vs, ui.Rect { x: sx, y: r.y, w: sub_w, h: r.h },
-            clip, view_fit_text(c.subtitle, sub_w, TYPE_MICRO, 0),
+            clip, view_fit_text_lang(vs.lang, c.subtitle, sub_w, TYPE_MICRO, 0),
             TYPE_MICRO, 0, flags | 2, Ink.Faint, State.Rest,
         )
     }

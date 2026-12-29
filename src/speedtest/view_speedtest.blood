@@ -99,7 +99,7 @@ priv fn speed_emit_metrics(mut vs: LauncherViewState, s: SpeedTest, clip: ui.Rec
         let info = speed_info_rect(i)
         let (key, text) = speed_info(s, i)
         view_text(mut vs, info.with_h(20.0), clip, key, size: TYPE_LABEL, align: 1, ink: Ink.Quiet)
-        view_text(mut vs, info.offset(0.0, 22.0).with_h(22.0), clip, view_fit_text(text, info.w, TYPE_HEADLINE, 1),
+        view_text(mut vs, info.offset(0.0, 22.0).with_h(22.0), clip, view_fit_text_lang(vs.lang, text, info.w, TYPE_HEADLINE, 1),
             size: TYPE_HEADLINE, weight: 1, align: 1, ink: if text == "—" || text == "Not reported" { Ink.Faint } else { Ink.Text })
     }
 }

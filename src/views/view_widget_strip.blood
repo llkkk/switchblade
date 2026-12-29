@@ -176,13 +176,13 @@ priv fn view_emit_widget_text(mut vs: LauncherViewState, aw: ActiveWidget, r: ui
     if badge.len() > 0 {
         let w_u64: u64 = if is_mono { 4 } else { 1 }
         let w_u8: u8 = if is_mono { 4 } else { 1 }
-        let bw = view_text_w(badge, TYPE_LABEL, w_u64) + 2.0
+        let bw = view_text_w_lang(vs.lang, badge, TYPE_LABEL, w_u64) + 2.0
         view_ink_text(mut vs, ui.Rect { x, y: ty, w: bw, h: 20.0 }, full_clip, badge, TYPE_LABEL, w_u8, 0, if aw.ongoing { Ink.Title } else { Ink.Quiet }, State.Rest)
         x = x + bw + 8.0
     }
-    let title_w = view_text_w(aw.title, TYPE_LABEL, 1) + 2.0
-    let det_w = if aw.detail.len() > 0 { view_text_w(aw.detail, TYPE_LABEL, 0) + 2.0 } else { 0.0 }
-    let trail_w = if aw.trail.len() > 0 { view_text_w(aw.trail, TYPE_UI, 0) + 2.0 } else { 0.0 }
+    let title_w = view_text_w_lang(vs.lang, aw.title, TYPE_LABEL, 1) + 2.0
+    let det_w = if aw.detail.len() > 0 { view_text_w_lang(vs.lang, aw.detail, TYPE_LABEL, 0) + 2.0 } else { 0.0 }
+    let trail_w = if aw.trail.len() > 0 { view_text_w_lang(vs.lang, aw.trail, TYPE_UI, 0) + 2.0 } else { 0.0 }
     let lead_w = title_w + (if det_w > 0.0 { 6.0 + det_w } else { 0.0 })
     let avail = right_edge - x
     // A quote must never drop its amount, currency or age, even in the third slot.

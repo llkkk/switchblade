@@ -183,7 +183,7 @@ priv fn sysmon_emit_reading(mut vs: LauncherViewState, r: ui.Rect, label: str, v
         view_text(mut vs, trailing, clip, secondary, size: TYPE_ROW, weight: WEIGHT_TABULAR, align: 2, ink: ink)
     }
     let size: f32 = 28.0
-    while size > TYPE_HERO && view_text_w(value, size, WEIGHT_TABULAR_LIGHT.to_u64()) > r.w - 2.0 { size = size - 1.0 }
+    while size > TYPE_HERO && view_text_w_lang(vs.lang, value, size, WEIGHT_TABULAR_LIGHT.to_u64()) > r.w - 2.0 { size = size - 1.0 }
     view_text(mut vs, r.offset(0.0, 24.0).with_h(ROW_H), clip, value, size: size, weight: WEIGHT_TABULAR_LIGHT, ink: Ink.Title, state: State.Selected)
 }
 
@@ -238,7 +238,7 @@ priv fn render_system_monitor_view(mut vs: LauncherViewState, m: SysMonState, to
             let r = sysmon_stat_rect(1, true)
             sysmon_emit_stat(mut vs, r, sysmon_battery(m.bat), full_clip)
             if m.bat.state is BatState.Charging {
-                let x = r.x + view_text_w("Battery", TYPE_ROW, 1) + 4.0
+                let x = r.x + view_text_w_lang(vs.lang, "Battery", TYPE_ROW, 1) + 4.0
                 view_emit_icon(mut vs, ui.Rect.new(x, r.y + 3.0, 14.0, 14.0), full_clip, "bolt.fill", ICON_SF_SYMBOL, 1, 12.0, IconTint.Role { ink: Ink.Ok, state: State.Rest })
             }
         }

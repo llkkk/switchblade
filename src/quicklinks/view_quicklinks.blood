@@ -73,7 +73,7 @@ priv fn view_emit_ql_detail(mut vs: LauncherViewState, link: Quicklink, choice: 
     view_fill(mut vs, card, full_clip, RADIUS_INNER, view_glass_themed(vs.th, GlassTone.Card))
     let tile = card.inset(14.0).with_w(30.0).with_h(30.0)
     view_emit_ql_icon(mut vs, tile, quicklink_host(link.url), link.symbol, true, card)
-    let kw_w = (view_text_w(link.keyword, TYPE_CHIP, 4) + 18.0).ceil()
+    let kw_w = (view_text_w_lang(vs.lang, link.keyword, TYPE_CHIP, 4) + 18.0).ceil()
     let kw_r = ui.Rect { x: card.x + card.w - 14.0 - kw_w, y: card.y + 18.0, w: kw_w, h: 22.0 }
     view_fill(mut vs, kw_r, card, kw_r.h * 0.5, view_glass_themed(vs.th, GlassTone.ChipActive))
     view_ink_text(mut vs, kw_r.offset(0.0, 3.0).with_h(16.0), card, link.keyword, TYPE_CHIP, 4, 1, Ink.Text, State.Rest)
@@ -97,7 +97,7 @@ priv fn view_emit_ql_detail(mut vs: LauncherViewState, link: Quicklink, choice: 
     vm_emit_clip_meta_row(mut vs, meta_y + 20.0, "Source", if quicklink_is_builtin(link.keyword_lower) { "Built-in" } else { "Custom" }, full_clip)
     vm_emit_clip_meta_row(mut vs, meta_y + 40.0, "Trigger", trigger, full_clip)
     let opens_in = if !choice.is_default && choice.app_path.len() == 0 { "${choice.name} · Not installed" } else { choice.name.clone() }
-    vm_emit_clip_meta_row(mut vs, meta_y + 60.0, "Opens In", view_fit_text(opens_in, SPLIT_DETAIL_W - 106.0, TYPE_MICRO, 0), full_clip)
+    vm_emit_clip_meta_row(mut vs, meta_y + 60.0, "Opens In", view_fit_text_lang(vs.lang, opens_in, SPLIT_DETAIL_W - 106.0, TYPE_MICRO, 0), full_clip)
 }
 
 priv fn view_emit_ql_form_field(
@@ -139,16 +139,16 @@ priv fn view_emit_ql_form_field(
             view_fill(mut vs, r.inset_xy(QL_FORM_PAD_X, 6.5).with_w(1.5).with_h(17.0), text_clip, 0.75, view_glass_themed(vs.th, GlassTone.Caret))
         }
     } else {
-        let full_w = view_text_w(text, TYPE_LABEL, 0)
+        let full_w = view_text_w_lang(vs.lang, text, TYPE_LABEL, 0)
         let pre_caret: str = text[0..cursor].clone()
-        let caret_w = view_text_w(pre_caret, TYPE_LABEL, 0)
+        let caret_w = view_text_w_lang(vs.lang, pre_caret, TYPE_LABEL, 0)
         let sx = if focused { ti_scroll_x(full_w, caret_w, inner_w) } else { 0.0 }
         if focused && ti_has_sel(text, cursor, anchor) {
             let (lo, hi) = ti_sel_range(text, cursor, anchor)
             let pre_lo: str = text[0..lo].clone()
             let pre_hi: str = text[0..hi].clone()
-            let x0 = inner_x - sx + view_text_w(pre_lo, TYPE_LABEL, 0)
-            let x1 = inner_x - sx + view_text_w(pre_hi, TYPE_LABEL, 0)
+            let x0 = inner_x - sx + view_text_w_lang(vs.lang, pre_lo, TYPE_LABEL, 0)
+            let x1 = inner_x - sx + view_text_w_lang(vs.lang, pre_hi, TYPE_LABEL, 0)
             let sw = x1 - x0
             if sw > 0.5 {
                 view_fill(mut vs, ui.Rect { x: x0 - 1.5, y: r.y + 5.0, w: sw + 3.0, h: 20.0 }, text_clip, 4.0, view_glass_themed(vs.th, GlassTone.AccentFill))
@@ -192,7 +192,7 @@ priv fn render_quicklinks_editor_page(
                 let trig = if std.text.contains(url_trim, "{query}") { "$kw <query>" } else { kw.clone() }
                 let app = if choice.is_default { "" } else { choice.name.clone() }
                 let preview = if app.len() > 0 { "$trig  →  $host in $app" } else { "$trig  →  $host" }
-                view_ink_text(mut vs, ui.Rect { x: QL_FORM_INPUT_X, y: hint_y + 24.0, w: QL_FORM_INPUT_W, h: 18.0 }, full_clip, view_fit_text(preview, QL_FORM_INPUT_W, TYPE_CHIP, 0), TYPE_CHIP, 0, 0, Ink.Quiet, State.Rest)
+                view_ink_text(mut vs, ui.Rect { x: QL_FORM_INPUT_X, y: hint_y + 24.0, w: QL_FORM_INPUT_W, h: 18.0 }, full_clip, view_fit_text_lang(vs.lang, preview, QL_FORM_INPUT_W, TYPE_CHIP, 0), TYPE_CHIP, 0, 0, Ink.Quiet, State.Rest)
             }
         }
     }

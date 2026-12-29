@@ -91,13 +91,13 @@ priv fn view_card_line(mut vs: LauncherViewState, r: ui.Rect, y: f32, txt: str, 
 priv fn view_emit_card_hints(mut vs: LauncherViewState, y: f32, keys: Vec<str>, labels: Vec<str>, clip: ui.Rect) needs { TextMeasure } {
     let n = keys.len()
     let total: f32 = 0.0
-    for i: u64 in 0..n { total = total + mini_keycaps_w_for(keys[i], vs.linux_keys) + 6.0 + view_text_w(labels[i], TYPE_UI, 1) }
+    for i: u64 in 0..n { total = total + mini_keycaps_w_for(keys[i], vs.linux_keys) + 6.0 + view_text_w_lang(vs.lang, labels[i], TYPE_UI, 1) }
     if n > 1 { total = total + (n - 1).to_f32() * FOOTER_GAP }
     let x = (PANEL_W - total) * 0.5
     for i: u64 in 0..n {
         let cap_w = mini_keycaps_w_for(keys[i], vs.linux_keys)
         let _ = view_emit_mini_keycaps(mut vs, x + cap_w, y + 1.0, keys[i], clip, LAYER_OV, false)
-        let lw = view_text_w(labels[i], TYPE_UI, 1)
+        let lw = view_text_w_lang(vs.lang, labels[i], TYPE_UI, 1)
         view_ink_text(mut vs, ui.Rect { x: x + cap_w + 6.0, y, w: lw + 4.0, h: 20.0 }, clip, labels[i], TYPE_UI, 1, RUN_OV, Ink.Faint, State.Selected)
         x = x + cap_w + 6.0 + lw + FOOTER_GAP
     }
@@ -117,9 +117,9 @@ priv fn view_card_well(mut vs: LauncherViewState, b: ui.Rect, clip: ui.Rect) {
 /// The primer's subline: `Copied`, the copied emoji drawn inline, then why the grant is needed.
 priv fn view_emit_ax_subline(mut vs: LauncherViewState, r: ui.Rect, y: f32, copied: str, emoji: bool, clip: ui.Rect) needs { TextMeasure } {
     if emoji {
-        let wa = view_text_w("Copied", TYPE_UI, 0)
+        let wa = view_text_w_lang(vs.lang, "Copied", TYPE_UI, 0)
         let tail = "· Needed to paste into other apps"
-        let wb = view_text_w(tail, TYPE_UI, 0)
+        let wb = view_text_w_lang(vs.lang, tail, TYPE_UI, 0)
         let x0 = r.x + (r.w - (wa + 4.0 + 15.0 + 4.0 + wb)) * 0.5
         view_ink_text(mut vs, ui.Rect { x: x0, y, w: wa + 4.0, h: 20.0 }, clip, "Copied", TYPE_UI, 0, RUN_OV, Ink.Quiet, State.Rest)
         view_emit_icon(mut vs, ui.Rect { x: x0 + wa + 4.0, y: y + 2.5, w: 15.0, h: 15.0 }, clip, copied, ICON_EMOJI | RUN_OV, 0, 13.0, IconTint.Native)
@@ -159,7 +159,7 @@ priv fn view_emit_open_with_card(mut vs: LauncherViewState, r: ui.Rect, ow: Open
                 view_card_pill(mut vs, row.inset_xy(0.0, 2.0), GlassTone.ChipActive, GlassTone.Hairline, clip)
             }
             view_emit_icon(mut vs, ui.Rect { x: row.x + 10.0, y: row.y + 6.0, w: 20.0, h: 20.0 }, clip, app.app_path, ICON_FILE_PATH | RUN_OV, 0, 0.0, IconTint.Native)
-            let def_w: f32 = if app.is_default { view_text_w("Default", TYPE_MICRO, 0) + 12.0 } else { 0.0 }
+            let def_w: f32 = if app.is_default { view_text_w_lang(vs.lang, "Default", TYPE_MICRO, 0) + 12.0 } else { 0.0 }
             view_ink_text(mut vs, ui.Rect { x: row.x + 40.0, y: row.y + 6.0, w: row.w - 52.0 - def_w, h: 20.0 }, clip, app.name, TYPE_UI, 0, 0 | RUN_OV, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
             if app.is_default {
                 view_ink_text(mut vs, ui.Rect { x: row.right() - def_w - 6.0, y: row.y + 7.0, w: def_w, h: 18.0 }, clip, "Default", TYPE_MICRO, 0, 2 | RUN_OV, if is_sel { Ink.Quiet } else { Ink.Faint }, if is_sel { State.Selected } else { State.Rest })
@@ -189,7 +189,7 @@ priv fn view_emit_panel_card(mut vs: LauncherViewState, card: PanelCard, open_wi
             let br = ax_primer_btn_rect()
             let bw = ControlWeight.Tint
             view_control_pill(mut vs, br, full_clip, RADIUS_INNER, LAYER_OV, bw)
-            let lw = view_text_w("Open Settings", TYPE_BODY, 2)
+            let lw = view_text_w_lang(vs.lang, "Open Settings", TYPE_BODY, 2)
             let cap_w = mini_keycaps_w_for("↵", vs.linux_keys)
             let lx = br.x + (br.w - (lw + 6.0 + cap_w)) * 0.5
             view_ink_text(mut vs, ui.Rect { x: lx, y: br.y + (br.h - 20.0) * 0.5, w: lw + 4.0, h: 20.0 }, full_clip, "Open Settings", TYPE_BODY, 2, RUN_OV, bw.ink(), State.Rest)

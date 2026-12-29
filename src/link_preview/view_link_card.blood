@@ -78,7 +78,7 @@ priv fn lc_wrap_lines(text: str, max_lines: u64, max_w: f32, size: f32, weight: 
 
 priv fn lc_emit_badge(mut vs: LauncherViewState, label: str, tone: LinkBadgeTone, right_x: f32, y: f32, clip: ui.Rect) -> f32 needs { TextMeasure } {
     if label.len() == 0 || tone is LinkBadgeTone.None { return 0.0 }
-    let pw: f32 = (view_text_w(label, TYPE_MICRO, 2) + 16.0).ceil()
+    let pw: f32 = (view_text_w_lang(vs.lang, label, TYPE_MICRO, 2) + 16.0).ceil()
     let bx = snap_half_pt(right_x - pw)
     let r = ui.Rect { x: bx, y, w: pw, h: 18.0 }
     let (fill, ink) = match tone {
@@ -126,7 +126,7 @@ priv fn lc_emit_tweet(mut vs: LauncherViewState, m: LinkPreview, clip: ui.Rect) 
     let head_x = av_r.right() + 8.0
     let head_w = LC_INNER_R - head_x
     let author_fit = lc_truncate_fit(if m.author.len() > 0 { m.author } else { m.handle }, head_w - 24.0, TYPE_LABEL, 2)
-    let name_w = view_text_w(author_fit, TYPE_LABEL, 2)
+    let name_w = view_text_w_lang(vs.lang, author_fit, TYPE_LABEL, 2)
     let head = ui.Rect { x: head_x, y: av_r.y + 1.0, w: head_w, h: 16.0 }
     view_ink_text(mut vs, head.with_w(name_w + 4.0), clip, author_fit, TYPE_LABEL, 2, 0, Ink.Title, State.Selected)
     if m.verified {
@@ -175,9 +175,9 @@ priv fn lc_emit_github(mut vs: LauncherViewState, m: LinkPreview, headless: bool
     let badge_w = lc_emit_badge(mut vs, m.badge_label, m.badge_tone, LC_INNER_R, LC_TOP_Y - 1.0, clip)
     let hdr_avail = LC_INNER_W - 24.0 - (if badge_w > 0.0 { badge_w + 8.0 } else { 0.0 })
     let is_repo = m.card is LinkCardKind.GitHubRepo
-    let ref_w: f32 = if !is_repo && m.item_ref.len() > 0 { view_text_w(m.item_ref, TYPE_CHIP, 2) + 6.0 } else { 0.0 }
+    let ref_w: f32 = if !is_repo && m.item_ref.len() > 0 { view_text_w_lang(vs.lang, m.item_ref, TYPE_CHIP, 2) + 6.0 } else { 0.0 }
     let repo_fit = lc_truncate_fit(if m.handle.len() > 0 { m.handle } else { m.title }, if hdr_avail > ref_w { hdr_avail - ref_w } else { 40.0 }, TYPE_CHIP, if is_repo { 2 } else { 1 })
-    let rw = view_text_w(repo_fit, TYPE_CHIP, if is_repo { 2 } else { 1 })
+    let rw = view_text_w_lang(vs.lang, repo_fit, TYPE_CHIP, if is_repo { 2 } else { 1 })
     let hdr_x = LC_INNER_X + 24.0
     view_ink_text(mut vs, ui.Rect { x: hdr_x, y: LC_TOP_Y, w: rw + 4.0, h: 16.0 }, clip, repo_fit, TYPE_CHIP, if is_repo { 2 } else { 1 }, 0, if is_repo { Ink.Title } else { Ink.Quiet }, State.Rest)
     if !is_repo && m.item_ref.len() > 0 {
@@ -226,12 +226,12 @@ priv fn lc_emit_github(mut vs: LauncherViewState, m: LinkPreview, headless: bool
     let fx: f32 = LC_INNER_X
     if m.card is LinkCardKind.GitHubPr || m.card is LinkCardKind.GitHubCommit {
         if m.stat_a.len() > 0 {
-            let wa = view_text_w(m.stat_a, TYPE_CHIP, 1)
+            let wa = view_text_w_lang(vs.lang, m.stat_a, TYPE_CHIP, 1)
             view_ink_text(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y, w: wa + 4.0, h: 16.0 }, clip, m.stat_a, TYPE_CHIP, 1, 0, Ink.Ok, State.Rest)
             fx = snap_half_pt(fx + wa + 8.0)
         }
         if m.stat_b.len() > 0 {
-            let wb = view_text_w(m.stat_b, TYPE_CHIP, 1)
+            let wb = view_text_w_lang(vs.lang, m.stat_b, TYPE_CHIP, 1)
             view_ink_text(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y, w: wb + 4.0, h: 16.0 }, clip, m.stat_b, TYPE_CHIP, 1, 0, Ink.Danger, State.Rest)
             fx = snap_half_pt(fx + wb + 10.0)
         }
@@ -245,7 +245,7 @@ priv fn lc_emit_github(mut vs: LauncherViewState, m: LinkPreview, headless: bool
     } else if m.card is LinkCardKind.GitHubRepo {
         if m.stat_a.len() > 0 {
             view_emit_icon(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y + 2.0, w: 12.0, h: 12.0 }, clip, "star", ICON_SF_SYMBOL, 0, 11.0, IconTint.Role { ink: Ink.Quiet, state: State.Rest })
-            let wa = view_text_w(m.stat_a, TYPE_CHIP, 1)
+            let wa = view_text_w_lang(vs.lang, m.stat_a, TYPE_CHIP, 1)
             view_ink_text(mut vs, ui.Rect { x: fx + 15.0, y: LC_FOOT_Y, w: wa + 4.0, h: 16.0 }, clip, m.stat_a, TYPE_CHIP, 1, 0, Ink.Quiet, State.Rest)
             fx = snap_half_pt(fx + 15.0 + wa + 12.0)
         }
@@ -284,7 +284,7 @@ priv fn lc_emit_video(mut vs: LauncherViewState, m: LinkPreview, headless: bool,
     view_fill(mut vs, disc, clip, 18.0, lc_with_alpha(vs.th.surface(Surface.Sunken, State.Rest), 0.82))
     view_emit_icon(mut vs, disc.offset(11.0, 10.0).with_w(16.0).with_h(16.0), clip, "play.fill", ICON_SF_SYMBOL, 1, 15.0, IconTint.Role { ink: Ink.Title, state: State.Selected })
     if m.item_ref.len() > 0 {
-        let dw: f32 = (view_text_w(m.item_ref, TYPE_MICRO, 2) + 12.0).ceil()
+        let dw: f32 = (view_text_w_lang(vs.lang, m.item_ref, TYPE_MICRO, 2) + 12.0).ceil()
         let dr = ui.Rect { x: snap_half_pt(tr.right() - dw - 6.0), y: tr.bottom() - 24.0, w: dw, h: 18.0 }
         view_fill(mut vs, dr, clip, 4.0, lc_with_alpha(vs.th.surface(Surface.Sunken, State.Rest), 0.84))
         view_ink_text(mut vs, dr.inset_xy(0.0, 1.0), clip, m.item_ref, TYPE_MICRO, 2, 1, Ink.Title, State.Selected)
@@ -354,7 +354,7 @@ priv fn lc_emit_article(mut vs: LauncherViewState, m: LinkPreview, headless: boo
         lc_emit_site_icon(mut vs, ui.Rect { x: LC_INNER_X, y: LC_TOP_Y, w: 18.0, h: 18.0 }, clip, m.domain, "globe", headless)
         let bw = lc_emit_badge(mut vs, m.badge_label, m.badge_tone, LC_INNER_R, LC_TOP_Y - 1.0, clip)
         let sn = if m.site_name.len() > 0 { m.site_name.clone() } else { m.domain.clone() }
-        let sn_w = view_text_w(sn, TYPE_CHIP, 1)
+        let sn_w = view_text_w_lang(vs.lang, sn, TYPE_CHIP, 1)
         let hdr_x = LC_INNER_X + 24.0
         view_ink_text(mut vs, ui.Rect { x: hdr_x, y: LC_TOP_Y + 1.0, w: 190.0, h: 16.0 }, clip, lc_truncate_fit(sn, 190.0, TYPE_CHIP, 1), TYPE_CHIP, 1, 0, Ink.Quiet, State.Rest)
         if m.item_ref.len() > 0 {
