@@ -13,7 +13,7 @@ priv fn view_emit_alias_title(
     let ov: u8 = if (layer & ui.QUAD_OVERLAY) != 0 { RUN_OV } else { 0 }
     let state = if selected { State.Selected } else { State.Rest }
     let room = std.num.max(right - x - ALIAS_GAP, 0.0)
-    let badge_w = if alias.len() > 0 { view_text_w_lang(vs.lang, alias, TYPE_CHIP, 1) + 2.0 * PAD_INNER } else { 0.0 }
+    let badge_w = if alias.len() > 0 { view_text_w(alias, TYPE_CHIP, 1) + 2.0 * PAD_INNER } else { 0.0 }
     let show = badge_w > 0.0 && room >= badge_w + ALIAS_GAP + 80.0
     let limit = std.num.min(title_limit, if show { room - badge_w - ALIAS_GAP } else { room })
     let localized = vs.lang is UiLang.Zh && i18n_has_zh(title)
@@ -34,7 +34,54 @@ priv fn view_emit_alias_title(
     if !show { return (r.right(), false) }
     let badge = ui.Rect { x: x + w + ALIAS_GAP, y: cy - ALIAS_BADGE_H * 0.5, w: badge_w, h: ALIAS_BADGE_H }
     view_layer_box(mut vs, badge, clip, layer & ui.QUAD_OVERLAY, badge.h * 0.5, 0.0, view_glass_themed(vs.th, GlassTone.ChipActive), ui.Color.clear())
-    view_text(mut vs, badge, clip, alias, size: TYPE_CHIP, weight: 1, align: 1 | ov, ink: Ink.Quiet, state: state)
+    view_raw_text(mut vs, badge, clip, alias, TextOptions { size: TYPE_CHIP, weight: 1, align: 1 | ov, ink: Ink.Quiet, state: state })
+    (badge.right(), true)
+}
+
+/// Root content title: user/external titles (apps, files, quicklinks, snippets, devices, clips) draw
+/// verbatim in the language they arrived in; only the alias badge shares this line.
+priv fn view_emit_content_title(
+    mut vs: LauncherViewState, title: str, alias: str, mask: u64, ry: f32, right: f32,
+    title_limit: f32, selected: bool, layer: u32, clip: ui.Rect, x: f32,
+) -> (f32, bool) needs { TextMeasure } {
+    view_emit_content_title_impl(mut vs, title, alias, mask, ry, right, title_limit, selected, layer, clip, x)
+}
+
+/// Root content title already localized from a program-generated frame (quicklink search results):
+/// the service name and query inside it were kept verbatim, so it draws as final display text with
+/// no original-English highlight mask and the alias badge still shares the line.
+priv fn view_emit_localized_content_title(
+    mut vs: LauncherViewState, title: str, alias: str, ry: f32, right: f32,
+    title_limit: f32, selected: bool, layer: u32, clip: ui.Rect, x: f32,
+) -> (f32, bool) needs { TextMeasure } {
+    view_emit_content_title_impl(mut vs, title, alias, 0u64, ry, right, title_limit, selected, layer, clip, x)
+}
+
+priv fn view_emit_content_title_impl(
+    mut vs: LauncherViewState, title: str, alias: str, mask: u64, ry: f32, right: f32,
+    title_limit: f32, selected: bool, layer: u32, clip: ui.Rect, x: f32,
+) -> (f32, bool) needs { TextMeasure } {
+    let ov: u8 = if (layer & ui.QUAD_OVERLAY) != 0 { RUN_OV } else { 0 }
+    let state = if selected { State.Selected } else { State.Rest }
+    let room = std.num.max(right - x - ALIAS_GAP, 0.0)
+    let badge_w = if alias.len() > 0 { view_text_w(alias, TYPE_CHIP, 1) + 2.0 * PAD_INNER } else { 0.0 }
+    let show = badge_w > 0.0 && room >= badge_w + ALIAS_GAP + 80.0
+    let limit = std.num.min(title_limit, if show { room - badge_w - ALIAS_GAP } else { room })
+    let natural = view_text_w(title, TYPE_ROW, 0)
+    let text = if natural > limit { view_fit_text(title, limit, TYPE_ROW, 0) } else { title.clone() }
+    let w = if natural > limit { view_text_w(text, TYPE_ROW, 0) } else { natural }
+    let cy = ry + ROW_H * 0.5
+    let r = ui.Rect { x, y: cy - 10.5, w: w + 4.0, h: 21.0 }
+    if mask != 0 {
+        let title_clip = clip.with_w(std.num.min(clip.w, r.right() - clip.x))
+        view_raw_ink_text_hl(mut vs, r, title_clip, text, TYPE_ROW, 0, ov, Ink.Text, Ink.Title, state, mask)
+    } else {
+        view_raw_text(mut vs, r, clip, text, TextOptions { size: TYPE_ROW, align: ov, ink: if selected { Ink.Title } else { Ink.Text }, state: state })
+    }
+    if !show { return (r.right(), false) }
+    let badge = ui.Rect { x: x + w + ALIAS_GAP, y: cy - ALIAS_BADGE_H * 0.5, w: badge_w, h: ALIAS_BADGE_H }
+    view_layer_box(mut vs, badge, clip, layer & ui.QUAD_OVERLAY, badge.h * 0.5, 0.0, view_glass_themed(vs.th, GlassTone.ChipActive), ui.Color.clear())
+    view_raw_text(mut vs, badge, clip, alias, TextOptions { size: TYPE_CHIP, weight: 1, align: 1 | ov, ink: Ink.Quiet, state: state })
     (badge.right(), true)
 }
 
@@ -90,8 +137,11 @@ priv fn alias_field(mut vs: LauncherViewState, ed: AliasEditorState, lay: PopLay
         view_layer_box(mut vs, caret, clip, LAYER_OV, 0.75, 0.0, view_glass_themed(vs.th, GlassTone.Caret), ui.Color.clear())
     }
     let empty = ed.draft.len() == 0
-    let shown = if empty { "Alias, e.g. ${alias_example(ed.title)}" } else { ed.draft.clone() }
-    view_text(mut vs, line, clip, shown, size: TYPE_LABEL, align: RUN_OV, ink: if empty { Ink.Faint } else { Ink.Title })
+    if empty {
+        view_text(mut vs, line, clip, "Alias, e.g. ${alias_example(ed.title)}", size: TYPE_LABEL, align: RUN_OV, ink: Ink.Faint)
+    } else {
+        view_raw_text(mut vs, line, clip, ed.draft, TextOptions { size: TYPE_LABEL, align: RUN_OV, ink: Ink.Title })
+    }
     if ed.note.len() > 0 {
         let note = lay.place(POP_SPINE_X, POP_INPUT_H + POP_ROW_H + POP_PAD, r.w, 20.0)
         view_text(mut vs, note, clip, view_fit_text_lang(vs.lang, ed.note, note.w, TYPE_UI, 0), size: TYPE_UI, align: RUN_OV, ink: Ink.Warn)
@@ -105,7 +155,7 @@ priv fn view_emit_alias_editor(mut vs: LauncherViewState, ed: AliasEditorState, 
     let pw = lay.w
     let status = lay.place(pw - POP_SPINE_X - w, (POP_INPUT_H - 20.0) * 0.5, w, 20.0)
     view_text(mut vs, status, clip, label, size: TYPE_CHIP, weight: 1, align: 2 | RUN_OV, ink: Ink.Quiet)
-    pop_item_title(mut vs, lay, ed.icon_path, ed.symbol, ed.title, status.x, clip)
+    pop_item_title(mut vs, lay, ed.icon_path, ed.symbol, ed.title, status.x, clip, ed.key.starts_with("cmd:") || ed.key.starts_with("setting:"))
     alias_field(mut vs, ed, lay, clip)
     let fy = alias_pop_h(ed) - POP_INPUT_H
     if pw == POP_W {
@@ -158,7 +208,11 @@ priv fn view_emit_alias_row(mut vs: LauncherViewState, glass: GlassConfig, it: A
     view_emit_row_frame(mut vs, glass, ry, clip, row: i, selected: is_sel, actions_open: vs.actions_open)
     view_emit_alias_item_icon(mut vs, row_icon_rect(ry), it.icon_path, it.symbol, is_sel, clip)
     let rm = alias_row_remove_rect(ry)
-    let _ = view_emit_alias_title(mut vs, it.title, it.alias, 0, ry, rm.x, rm.x - ROW_TEXT_X, is_sel, LAYER_BASE, clip, ROW_TEXT_X)
+    if it.key.starts_with("cmd:") || it.key.starts_with("setting:") {
+        let _ = view_emit_alias_title(mut vs, it.title, it.alias, 0, ry, rm.x, rm.x - ROW_TEXT_X, is_sel, LAYER_BASE, clip, ROW_TEXT_X)
+    } else {
+        let _ = view_emit_content_title(mut vs, it.title, it.alias, 0, ry, rm.x, rm.x - ROW_TEXT_X, is_sel, LAYER_BASE, clip, ROW_TEXT_X)
+    }
     let hov = view_track_hover(mut vs, rm)
     if hov { view_fill(mut vs, rm.inset(3.0), clip, RADIUS_ICON, view_glass_themed(vs.th, GlassTone.ControlLit)) }
     view_emit_icon(mut vs, rm.inset(9.0), clip, "xmark", ICON_SF_SYMBOL, 1, 9.0, IconTint.Role { ink: if hov || is_sel { Ink.Title } else { Ink.Faint }, state: State.Rest })

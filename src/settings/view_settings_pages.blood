@@ -119,15 +119,15 @@ priv fn view_emit_settings_edit(mut vs: LauncherViewState, r: ui.Rect, shown: st
         view_text(mut vs, line, text_clip, placeholder, size: TYPE_LABEL, ink: Ink.Faint)
         view_fill(mut vs, caret.offset(-2.0, 0.0), text_clip, 0.75, view_glass_themed(vs.th, GlassTone.Caret))
     } else {
-        let full_w = view_text_w_lang(vs.lang, shown, TYPE_LABEL, 0)
-        let x = if cursor == shown.len() { full_w } else { view_text_w_lang(vs.lang, shown[0..cursor].clone(), TYPE_LABEL, 0) }
+        let full_w = view_text_w(shown, TYPE_LABEL, 0)
+        let x = if cursor == shown.len() { full_w } else { view_text_w(shown[0..cursor].clone(), TYPE_LABEL, 0) }
         let sx = ti_scroll_x(full_w, x, line.w)
         if anchor != cursor {
-            let ax = view_text_w_lang(vs.lang, shown[0..anchor].clone(), TYPE_LABEL, 0)
+            let ax = view_text_w(shown[0..anchor].clone(), TYPE_LABEL, 0)
             let left = std.num.min(x, ax)
             view_fill(mut vs, line.offset(left - sx - 1.0, 0.0).with_w(std.num.max(x, ax) - left + 2.0), text_clip, 3.0, view_glass_themed(vs.th, GlassTone.AccentFill))
         }
-        view_text(mut vs, line.offset(-sx, 0.0).with_w(full_w + 16.0), text_clip, shown, size: TYPE_LABEL, ink: Ink.Title)
+        view_raw_text(mut vs, line.offset(-sx, 0.0).with_w(full_w + 16.0), text_clip, shown, TextOptions { size: TYPE_LABEL, ink: Ink.Title })
         if anchor == cursor { view_fill(mut vs, caret.offset(x - sx, 0.0), text_clip, 0.75, view_glass_themed(vs.th, GlassTone.Caret)) }
     }
 }
@@ -177,7 +177,7 @@ priv fn render_settings_ignored_page(mut vs: LauncherViewState, draft: str, note
     for i: u64 in 0..shown {
         let row = settings_ignored_row_rect(i)
         view_fill(mut vs, row, clip, RADIUS_CONTROL, view_glass_themed(vs.th, GlassTone.ChipActive))
-        view_text(mut vs, row.inset_xy(SETTINGS_FIELD_PAD_X, (row.h - 20.0) * 0.5).with_w(row.w - row.h - SETTINGS_FIELD_PAD_X * 2.0), clip, items[start + i], size: TYPE_LABEL)
+        view_raw_text(mut vs, row.inset_xy(SETTINGS_FIELD_PAD_X, (row.h - 20.0) * 0.5).with_w(row.w - row.h - SETTINGS_FIELD_PAD_X * 2.0), clip, items[start + i], TextOptions { size: TYPE_LABEL })
         let rm = settings_ignored_remove_rect(i)
         let hov = view_track_hover(mut vs, rm)
         if hov { view_fill(mut vs, rm.inset(3.0), clip, RADIUS_ICON, view_glass_themed(vs.th, GlassTone.ControlLit)) }

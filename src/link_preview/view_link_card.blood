@@ -115,6 +115,14 @@ priv fn lc_status_footer(m: LinkPreview, fallback_right: str) -> str {
     }
 }
 
+priv fn lc_right_shown(lang: UiLang, m: LinkPreview, fallback_right: str) -> str {
+    match m.status {
+        LinkPreviewStatus.Pending => i18n_tr(lang, "Fetching preview…"),
+        LinkPreviewStatus.Failed => i18n_tr(lang, "Preview unavailable"),
+        LinkPreviewStatus.LocalOnly | LinkPreviewStatus.Ready => fallback_right.clone(),
+    }
+}
+
 priv fn lc_emit_tweet(mut vs: LauncherViewState, m: LinkPreview, clip: ui.Rect) needs { TextMeasure } {
     let av_r = ui.Rect { x: LC_INNER_X, y: LC_TOP_Y, w: 30.0, h: 30.0 }
     if m.avatar_path.len() > 0 {
@@ -126,21 +134,21 @@ priv fn lc_emit_tweet(mut vs: LauncherViewState, m: LinkPreview, clip: ui.Rect) 
     let head_x = av_r.right() + 8.0
     let head_w = LC_INNER_R - head_x
     let author_fit = lc_truncate_fit(if m.author.len() > 0 { m.author } else { m.handle }, head_w - 24.0, TYPE_LABEL, 2)
-    let name_w = view_text_w_lang(vs.lang, author_fit, TYPE_LABEL, 2)
+    let name_w = view_text_w(author_fit, TYPE_LABEL, 2)
     let head = ui.Rect { x: head_x, y: av_r.y + 1.0, w: head_w, h: 16.0 }
-    view_ink_text(mut vs, head.with_w(name_w + 4.0), clip, author_fit, TYPE_LABEL, 2, 0, Ink.Title, State.Selected)
+    view_raw_ink_text(mut vs, head.with_w(name_w + 4.0), clip, author_fit, TYPE_LABEL, 2, 0, Ink.Title, State.Selected)
     if m.verified {
         view_emit_icon(mut vs, ui.Rect { x: snap_half_pt(head_x + name_w + 5.0), y: av_r.y + 3.0, w: 12.0, h: 12.0 }, clip, "checkmark.seal.fill", ICON_SF_SYMBOL, 1, 11.0, IconTint.Role { ink: Ink.AccentSoft, state: State.Rest })
     }
     let h_fit = lc_truncate_fit(m.handle, head_w, TYPE_MICRO, 0)
-    view_ink_text(mut vs, head.offset(0.0, 16.0).with_w(head_w).with_h(13.0), clip, h_fit, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+    view_raw_ink_text(mut vs, head.offset(0.0, 16.0).with_w(head_w).with_h(13.0), clip, h_fit, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
 
     let has_media = m.thumb_path.len() > 0
     let lines = lc_wrap_lines(if m.body.len() > 0 { m.body } else { m.title }, if has_media { 2 } else { 6 }, LC_INNER_W, TYPE_BODY, 0)
     let line = ui.Rect { x: LC_INNER_X, y: LC_TOP_Y + 38.0, w: LC_INNER_W, h: 18.0 }
     for ln in lines {
         if ln.len() > 0 {
-            view_ink_text(mut vs, line, clip, ln, TYPE_BODY, 0, 0, Ink.Text, State.Rest)
+            view_raw_ink_text(mut vs, line, clip, ln, TYPE_BODY, 0, 0, Ink.Text, State.Rest)
         }
         line = line.offset(0.0, line.h)
     }
@@ -152,21 +160,21 @@ priv fn lc_emit_tweet(mut vs: LauncherViewState, m: LinkPreview, clip: ui.Rect) 
     let stat = ui.Rect { x: LC_INNER_X, y: LC_FOOT_Y + 2.0, w: 12.0, h: 12.0 }
     if m.stat_a.len() > 0 {
         view_emit_icon(mut vs, stat, clip, "heart", ICON_SF_SYMBOL, 0, 11.0, IconTint.Role { ink: Ink.Faint, state: State.Rest })
-        view_ink_text(mut vs, stat.offset(16.0, -2.0).with_w(46.0).with_h(16.0), clip, m.stat_a, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+        view_raw_ink_text(mut vs, stat.offset(16.0, -2.0).with_w(46.0).with_h(16.0), clip, m.stat_a, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
     }
     if m.stat_b.len() > 0 {
         let s = stat.offset(68.0, 0.0)
         view_emit_icon(mut vs, s, clip, "arrow.2.squarepath", ICON_SF_SYMBOL, 0, 11.0, IconTint.Role { ink: Ink.Faint, state: State.Rest })
-        view_ink_text(mut vs, s.offset(16.0, -2.0).with_w(46.0).with_h(16.0), clip, m.stat_b, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+        view_raw_ink_text(mut vs, s.offset(16.0, -2.0).with_w(46.0).with_h(16.0), clip, m.stat_b, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
     }
     if m.stat_c.len() > 0 {
         let s = stat.offset(136.0, 0.0)
         view_emit_icon(mut vs, s, clip, "bubble.left", ICON_SF_SYMBOL, 0, 11.0, IconTint.Role { ink: Ink.Faint, state: State.Rest })
-        view_ink_text(mut vs, s.offset(16.0, -2.0).with_w(46.0).with_h(16.0), clip, m.stat_c, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+        view_raw_ink_text(mut vs, s.offset(16.0, -2.0).with_w(46.0).with_h(16.0), clip, m.stat_c, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
     }
-    let right_lbl = lc_status_footer(m, m.date_label)
+    let right_lbl = lc_right_shown(vs.lang, m, m.date_label)
     if right_lbl.len() > 0 {
-        view_ink_text(mut vs, lc_right_align(150.0, LC_FOOT_Y, 16.0), clip, right_lbl, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
+        view_raw_ink_text(mut vs, lc_right_align(150.0, LC_FOOT_Y, 16.0), clip, right_lbl, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
     }
 }
 
@@ -175,14 +183,14 @@ priv fn lc_emit_github(mut vs: LauncherViewState, m: LinkPreview, headless: bool
     let badge_w = lc_emit_badge(mut vs, m.badge_label, m.badge_tone, LC_INNER_R, LC_TOP_Y - 1.0, clip)
     let hdr_avail = LC_INNER_W - 24.0 - (if badge_w > 0.0 { badge_w + 8.0 } else { 0.0 })
     let is_repo = m.card is LinkCardKind.GitHubRepo
-    let ref_w: f32 = if !is_repo && m.item_ref.len() > 0 { view_text_w_lang(vs.lang, m.item_ref, TYPE_CHIP, 2) + 6.0 } else { 0.0 }
+    let ref_w: f32 = if !is_repo && m.item_ref.len() > 0 { view_text_w(m.item_ref, TYPE_CHIP, 2) + 6.0 } else { 0.0 }
     let repo_fit = lc_truncate_fit(if m.handle.len() > 0 { m.handle } else { m.title }, if hdr_avail > ref_w { hdr_avail - ref_w } else { 40.0 }, TYPE_CHIP, if is_repo { 2 } else { 1 })
-    let rw = view_text_w_lang(vs.lang, repo_fit, TYPE_CHIP, if is_repo { 2 } else { 1 })
+    let rw = view_text_w(repo_fit, TYPE_CHIP, if is_repo { 2 } else { 1 })
     let hdr_x = LC_INNER_X + 24.0
-    view_ink_text(mut vs, ui.Rect { x: hdr_x, y: LC_TOP_Y, w: rw + 4.0, h: 16.0 }, clip, repo_fit, TYPE_CHIP, if is_repo { 2 } else { 1 }, 0, if is_repo { Ink.Title } else { Ink.Quiet }, State.Rest)
+    view_raw_ink_text(mut vs, ui.Rect { x: hdr_x, y: LC_TOP_Y, w: rw + 4.0, h: 16.0 }, clip, repo_fit, TYPE_CHIP, if is_repo { 2 } else { 1 }, 0, if is_repo { Ink.Title } else { Ink.Quiet }, State.Rest)
     if !is_repo && m.item_ref.len() > 0 {
         let is_commit = m.card is LinkCardKind.GitHubCommit
-        view_ink_text(mut vs, ui.Rect { x: snap_half_pt(hdr_x + rw + 5.0), y: LC_TOP_Y, w: ref_w + 4.0, h: 16.0 }, clip, m.item_ref, TYPE_CHIP, if is_commit { 4 } else { 2 }, 0, if is_commit { Ink.Quiet } else { Ink.Title }, State.Rest)
+        view_raw_ink_text(mut vs, ui.Rect { x: snap_half_pt(hdr_x + rw + 5.0), y: LC_TOP_Y, w: ref_w + 4.0, h: 16.0 }, clip, m.item_ref, TYPE_CHIP, if is_commit { 4 } else { 2 }, 0, if is_commit { Ink.Quiet } else { Ink.Title }, State.Rest)
     }
 
     if is_repo {
@@ -198,7 +206,7 @@ priv fn lc_emit_github(mut vs: LauncherViewState, m: LinkPreview, headless: bool
         let line = ui.Rect { x: LC_INNER_X, y: LC_TOP_Y + 28.0, w: LC_INNER_W, h: 18.0 }
         for ln in blines {
             if ln.len() > 0 {
-                view_ink_text(mut vs, line, clip, ln, TYPE_BODY, 0, 0, Ink.Text, State.Rest)
+                view_raw_ink_text(mut vs, line, clip, ln, TYPE_BODY, 0, 0, Ink.Text, State.Rest)
             }
             line = line.offset(0.0, line.h)
         }
@@ -208,7 +216,7 @@ priv fn lc_emit_github(mut vs: LauncherViewState, m: LinkPreview, headless: bool
         let tline = ui.Rect { x: LC_INNER_X, y: LC_TOP_Y + 24.0, w: LC_INNER_W, h: 20.0 }
         for ln in tlines {
             if ln.len() > 0 {
-                view_ink_text(mut vs, tline, clip, ln, t_sz, 2, 0, Ink.Title, State.Selected)
+                view_raw_ink_text(mut vs, tline, clip, ln, t_sz, 2, 0, Ink.Title, State.Selected)
             }
             tline = tline.offset(0.0, tline.h)
         }
@@ -216,7 +224,7 @@ priv fn lc_emit_github(mut vs: LauncherViewState, m: LinkPreview, headless: bool
         let line = ui.Rect { x: LC_INNER_X, y: LC_TOP_Y + 72.0, w: LC_INNER_W, h: 18.0 }
         for ln in blines {
             if ln.len() > 0 {
-                view_ink_text(mut vs, line, clip, ln, TYPE_UI, 0, 0, Ink.Text, State.Rest)
+                view_raw_ink_text(mut vs, line, clip, ln, TYPE_UI, 0, 0, Ink.Text, State.Rest)
             }
             line = line.offset(0.0, line.h)
         }
@@ -226,49 +234,49 @@ priv fn lc_emit_github(mut vs: LauncherViewState, m: LinkPreview, headless: bool
     let fx: f32 = LC_INNER_X
     if m.card is LinkCardKind.GitHubPr || m.card is LinkCardKind.GitHubCommit {
         if m.stat_a.len() > 0 {
-            let wa = view_text_w_lang(vs.lang, m.stat_a, TYPE_CHIP, 1)
-            view_ink_text(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y, w: wa + 4.0, h: 16.0 }, clip, m.stat_a, TYPE_CHIP, 1, 0, Ink.Ok, State.Rest)
+            let wa = view_text_w(m.stat_a, TYPE_CHIP, 1)
+            view_raw_ink_text(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y, w: wa + 4.0, h: 16.0 }, clip, m.stat_a, TYPE_CHIP, 1, 0, Ink.Ok, State.Rest)
             fx = snap_half_pt(fx + wa + 8.0)
         }
         if m.stat_b.len() > 0 {
-            let wb = view_text_w_lang(vs.lang, m.stat_b, TYPE_CHIP, 1)
-            view_ink_text(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y, w: wb + 4.0, h: 16.0 }, clip, m.stat_b, TYPE_CHIP, 1, 0, Ink.Danger, State.Rest)
+            let wb = view_text_w(m.stat_b, TYPE_CHIP, 1)
+            view_raw_ink_text(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y, w: wb + 4.0, h: 16.0 }, clip, m.stat_b, TYPE_CHIP, 1, 0, Ink.Danger, State.Rest)
             fx = snap_half_pt(fx + wb + 10.0)
         }
         if m.stat_c.len() > 0 {
-            view_ink_text(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y, w: 96.0, h: 16.0 }, clip, m.stat_c, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y, w: 96.0, h: 16.0 }, clip, m.stat_c, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
         }
-        let right_lbl = lc_status_footer(m, m.author)
+        let right_lbl = lc_right_shown(vs.lang, m, m.author)
         if right_lbl.len() > 0 {
-            view_ink_text(mut vs, lc_right_align(140.0, LC_FOOT_Y, 16.0), clip, right_lbl, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, lc_right_align(140.0, LC_FOOT_Y, 16.0), clip, right_lbl, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
         }
     } else if m.card is LinkCardKind.GitHubRepo {
         if m.stat_a.len() > 0 {
             view_emit_icon(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y + 2.0, w: 12.0, h: 12.0 }, clip, "star", ICON_SF_SYMBOL, 0, 11.0, IconTint.Role { ink: Ink.Quiet, state: State.Rest })
-            let wa = view_text_w_lang(vs.lang, m.stat_a, TYPE_CHIP, 1)
-            view_ink_text(mut vs, ui.Rect { x: fx + 15.0, y: LC_FOOT_Y, w: wa + 4.0, h: 16.0 }, clip, m.stat_a, TYPE_CHIP, 1, 0, Ink.Quiet, State.Rest)
+            let wa = view_text_w(m.stat_a, TYPE_CHIP, 1)
+            view_raw_ink_text(mut vs, ui.Rect { x: fx + 15.0, y: LC_FOOT_Y, w: wa + 4.0, h: 16.0 }, clip, m.stat_a, TYPE_CHIP, 1, 0, Ink.Quiet, State.Rest)
             fx = snap_half_pt(fx + 15.0 + wa + 12.0)
         }
         let mid_r = ui.Rect { x: fx, y: LC_FOOT_Y, w: 140.0, h: 16.0 }
         if m.stat_b.len() > 0 && m.stat_c.len() > 0 {
-            view_ink_text(mut vs, mid_r, clip, "${m.stat_b} · ${m.stat_c}", TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, mid_r, clip, "${m.stat_b} · ${m.stat_c}", TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
         } else if m.stat_b.len() > 0 {
-            view_ink_text(mut vs, mid_r, clip, m.stat_b, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, mid_r, clip, m.stat_b, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
         } else if m.stat_c.len() > 0 {
-            view_ink_text(mut vs, mid_r, clip, m.stat_c, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, mid_r, clip, m.stat_c, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
         }
-        let right_lbl = lc_status_footer(m, m.date_label)
+        let right_lbl = lc_right_shown(vs.lang, m, m.date_label)
         if right_lbl.len() > 0 {
-            view_ink_text(mut vs, lc_right_align(150.0, LC_FOOT_Y, 16.0), clip, right_lbl, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, lc_right_align(150.0, LC_FOOT_Y, 16.0), clip, right_lbl, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
         }
     } else {
         if m.stat_a.len() > 0 {
             view_emit_icon(mut vs, ui.Rect { x: fx, y: LC_FOOT_Y + 2.0, w: 12.0, h: 12.0 }, clip, "bubble.left", ICON_SF_SYMBOL, 0, 11.0, IconTint.Role { ink: Ink.Faint, state: State.Rest })
-            view_ink_text(mut vs, ui.Rect { x: fx + 16.0, y: LC_FOOT_Y, w: 120.0, h: 16.0 }, clip, m.stat_a, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, ui.Rect { x: fx + 16.0, y: LC_FOOT_Y, w: 120.0, h: 16.0 }, clip, m.stat_a, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
         }
-        let right_lbl = lc_status_footer(m, m.author)
+        let right_lbl = lc_right_shown(vs.lang, m, m.author)
         if right_lbl.len() > 0 {
-            view_ink_text(mut vs, lc_right_align(140.0, LC_FOOT_Y, 16.0), clip, right_lbl, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, lc_right_align(140.0, LC_FOOT_Y, 16.0), clip, right_lbl, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
         }
     }
 }
@@ -284,10 +292,10 @@ priv fn lc_emit_video(mut vs: LauncherViewState, m: LinkPreview, headless: bool,
     view_fill(mut vs, disc, clip, 18.0, lc_with_alpha(vs.th.surface(Surface.Sunken, State.Rest), 0.82))
     view_emit_icon(mut vs, disc.offset(11.0, 10.0).with_w(16.0).with_h(16.0), clip, "play.fill", ICON_SF_SYMBOL, 1, 15.0, IconTint.Role { ink: Ink.Title, state: State.Selected })
     if m.item_ref.len() > 0 {
-        let dw: f32 = (view_text_w_lang(vs.lang, m.item_ref, TYPE_MICRO, 2) + 12.0).ceil()
+        let dw: f32 = (view_text_w(m.item_ref, TYPE_MICRO, 2) + 12.0).ceil()
         let dr = ui.Rect { x: snap_half_pt(tr.right() - dw - 6.0), y: tr.bottom() - 24.0, w: dw, h: 18.0 }
         view_fill(mut vs, dr, clip, 4.0, lc_with_alpha(vs.th.surface(Surface.Sunken, State.Rest), 0.84))
-        view_ink_text(mut vs, dr.inset_xy(0.0, 1.0), clip, m.item_ref, TYPE_MICRO, 2, 1, Ink.Title, State.Selected)
+        view_raw_ink_text(mut vs, dr.inset_xy(0.0, 1.0), clip, m.item_ref, TYPE_MICRO, 2, 1, Ink.Title, State.Selected)
     }
 
     let side_x = tr.right() + 14.0
@@ -296,30 +304,30 @@ priv fn lc_emit_video(mut vs: LauncherViewState, m: LinkPreview, headless: bool,
     let ty: f32 = side.y
     for ln in tlines {
         if ln.len() > 0 {
-            view_ink_text(mut vs, side.offset(0.0, ty - side.y), clip, ln, TYPE_TITLE_SM, 2, 0, Ink.Title, State.Selected)
+            view_raw_ink_text(mut vs, side.offset(0.0, ty - side.y), clip, ln, TYPE_TITLE_SM, 2, 0, Ink.Title, State.Selected)
         }
         ty = ty + 19.0
     }
     if m.author.len() > 0 {
-        view_ink_text(mut vs, side.offset(0.0, 64.0).with_h(16.0), clip, lc_truncate_fit(m.author, side.w, TYPE_UI, 1), TYPE_UI, 1, 0, Ink.Quiet, State.Rest)
+        view_raw_ink_text(mut vs, side.offset(0.0, 64.0).with_h(16.0), clip, lc_truncate_fit(m.author, side.w, TYPE_UI, 1), TYPE_UI, 1, 0, Ink.Quiet, State.Rest)
     }
-    view_ink_text(mut vs, side.offset(0.0, 82.0).with_h(15.0), clip, if m.site_name.len() > 0 { m.site_name } else { "YouTube" }, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+    view_raw_ink_text(mut vs, side.offset(0.0, 82.0).with_h(15.0), clip, if m.site_name.len() > 0 { m.site_name } else { "YouTube" }, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
 
     let blines = lc_wrap_lines(m.body, 2, LC_INNER_W, TYPE_UI, 0)
     let line = ui.Rect { x: LC_INNER_X, y: tr.bottom() + 12.0, w: LC_INNER_W, h: 18.0 }
     for ln in blines {
         if ln.len() > 0 {
-            view_ink_text(mut vs, line, clip, ln, TYPE_UI, 0, 0, Ink.Text, State.Rest)
+            view_raw_ink_text(mut vs, line, clip, ln, TYPE_UI, 0, 0, Ink.Text, State.Rest)
         }
         line = line.offset(0.0, line.h)
     }
 
     lc_emit_meta_rule(mut vs, clip)
     lc_emit_site_icon(mut vs, ui.Rect { x: LC_INNER_X, y: LC_FOOT_Y + 1.0, w: 14.0, h: 14.0 }, clip, "youtube.com", "play.fill", headless)
-    view_ink_text(mut vs, ui.Rect { x: LC_INNER_X + 18.0, y: LC_FOOT_Y, w: 150.0, h: 16.0 }, clip, m.domain, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
-    let right_lbl = lc_status_footer(m, if m.stat_a.len() > 0 { m.stat_a } else { m.date_label })
+    view_raw_ink_text(mut vs, ui.Rect { x: LC_INNER_X + 18.0, y: LC_FOOT_Y, w: 150.0, h: 16.0 }, clip, m.domain, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+    let right_lbl = lc_right_shown(vs.lang, m, if m.stat_a.len() > 0 { m.stat_a } else { m.date_label })
     if right_lbl.len() > 0 {
-        view_ink_text(mut vs, lc_right_align(180.0, LC_FOOT_Y, 16.0), clip, right_lbl, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
+        view_raw_ink_text(mut vs, lc_right_align(180.0, LC_FOOT_Y, 16.0), clip, right_lbl, TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
     }
 }
 
@@ -330,14 +338,14 @@ priv fn lc_emit_article(mut vs: LauncherViewState, m: LinkPreview, headless: boo
         let meta = ui.Rect { x: LC_INNER_X, y: br.bottom() + 8.0, w: 180.0, h: 16.0 }
         lc_emit_site_icon(mut vs, meta.with_w(16.0), clip, m.domain, "globe", headless)
         let sn_fit = lc_truncate_fit(if m.site_name.len() > 0 { m.site_name } else { m.domain }, meta.w, TYPE_MICRO, 1)
-        view_ink_text(mut vs, meta.offset(20.0, 0.0), clip, sn_fit, TYPE_MICRO, 1, 0, Ink.Quiet, State.Rest)
-        let right_top = lc_status_footer(m, m.domain)
-        view_ink_text(mut vs, lc_right_align(160.0, meta.y, 16.0), clip, lc_truncate_fit(right_top, 160.0, TYPE_MICRO, 0), TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
+        view_raw_ink_text(mut vs, meta.offset(20.0, 0.0), clip, sn_fit, TYPE_MICRO, 1, 0, Ink.Quiet, State.Rest)
+        let right_top = lc_right_shown(vs.lang, m, m.domain)
+        view_raw_ink_text(mut vs, lc_right_align(160.0, meta.y, 16.0), clip, lc_truncate_fit(right_top, 160.0, TYPE_MICRO, 0), TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
         let tlines = lc_wrap_lines(m.title, 2, LC_INNER_W, TYPE_HEADLINE, 2)
         let tline = ui.Rect { x: LC_INNER_X, y: meta.y + 22.0, w: LC_INNER_W, h: 20.0 }
         for ln in tlines {
             if ln.len() > 0 {
-                view_ink_text(mut vs, tline, clip, ln, TYPE_HEADLINE, 2, 0, Ink.Title, State.Selected)
+                view_raw_ink_text(mut vs, tline, clip, ln, TYPE_HEADLINE, 2, 0, Ink.Title, State.Selected)
             }
             tline = tline.offset(0.0, tline.h)
         }
@@ -346,7 +354,7 @@ priv fn lc_emit_article(mut vs: LauncherViewState, m: LinkPreview, headless: boo
         let line = ui.Rect { x: LC_INNER_X, y: if tlines.len() <= 1 { meta.y + 46.0 } else { meta.y + 64.0 }, w: LC_INNER_W, h: 17.0 }
         for ln in blines {
             if ln.len() > 0 && line.y <= LC_FOOT_Y {
-                view_ink_text(mut vs, line, clip, ln, TYPE_UI, 0, 0, Ink.Text, State.Rest)
+                view_raw_ink_text(mut vs, line, clip, ln, TYPE_UI, 0, 0, Ink.Text, State.Rest)
             }
             line = line.offset(0.0, line.h)
         }
@@ -354,19 +362,19 @@ priv fn lc_emit_article(mut vs: LauncherViewState, m: LinkPreview, headless: boo
         lc_emit_site_icon(mut vs, ui.Rect { x: LC_INNER_X, y: LC_TOP_Y, w: 18.0, h: 18.0 }, clip, m.domain, "globe", headless)
         let bw = lc_emit_badge(mut vs, m.badge_label, m.badge_tone, LC_INNER_R, LC_TOP_Y - 1.0, clip)
         let sn = if m.site_name.len() > 0 { m.site_name.clone() } else { m.domain.clone() }
-        let sn_w = view_text_w_lang(vs.lang, sn, TYPE_CHIP, 1)
+        let sn_w = view_text_w(sn, TYPE_CHIP, 1)
         let hdr_x = LC_INNER_X + 24.0
-        view_ink_text(mut vs, ui.Rect { x: hdr_x, y: LC_TOP_Y + 1.0, w: 190.0, h: 16.0 }, clip, lc_truncate_fit(sn, 190.0, TYPE_CHIP, 1), TYPE_CHIP, 1, 0, Ink.Quiet, State.Rest)
+        view_raw_ink_text(mut vs, ui.Rect { x: hdr_x, y: LC_TOP_Y + 1.0, w: 190.0, h: 16.0 }, clip, lc_truncate_fit(sn, 190.0, TYPE_CHIP, 1), TYPE_CHIP, 1, 0, Ink.Quiet, State.Rest)
         if m.item_ref.len() > 0 {
-            view_ink_text(mut vs, ui.Rect { x: snap_half_pt(hdr_x + sn_w + 8.0), y: LC_TOP_Y + 1.0, w: 96.0, h: 16.0 }, clip, m.item_ref, TYPE_CHIP, 4, 0, Ink.Title, State.Rest)
+            view_raw_ink_text(mut vs, ui.Rect { x: snap_half_pt(hdr_x + sn_w + 8.0), y: LC_TOP_Y + 1.0, w: 96.0, h: 16.0 }, clip, m.item_ref, TYPE_CHIP, 4, 0, Ink.Title, State.Rest)
         } else if bw == 0.0 && m.domain.len() > 0 && m.domain != sn {
-            view_ink_text(mut vs, lc_right_align(150.0, LC_TOP_Y + 1.0, 16.0), clip, lc_truncate_fit(m.domain, 150.0, TYPE_MICRO, 0), TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, lc_right_align(150.0, LC_TOP_Y + 1.0, 16.0), clip, lc_truncate_fit(m.domain, 150.0, TYPE_MICRO, 0), TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
         }
         let tlines = lc_wrap_lines(m.title, 2, LC_INNER_W, TYPE_HEADLINE, 2)
         let tline = ui.Rect { x: LC_INNER_X, y: LC_TOP_Y + 26.0, w: LC_INNER_W, h: 20.0 }
         for ln in tlines {
             if ln.len() > 0 {
-                view_ink_text(mut vs, tline, clip, ln, TYPE_HEADLINE, 2, 0, Ink.Title, State.Selected)
+                view_raw_ink_text(mut vs, tline, clip, ln, TYPE_HEADLINE, 2, 0, Ink.Title, State.Selected)
             }
             tline = tline.offset(0.0, tline.h)
         }
@@ -382,22 +390,22 @@ priv fn lc_emit_article(mut vs: LauncherViewState, m: LinkPreview, headless: boo
         let line = ui.Rect { x: LC_INNER_X, y: LC_TOP_Y + 72.0, w: LC_INNER_W, h: 18.0 }
         for ln in blines {
             if ln.len() > 0 {
-                view_ink_text(mut vs, line, clip, ln, TYPE_BODY, 0, 0, Ink.Text, State.Rest)
+                view_raw_ink_text(mut vs, line, clip, ln, TYPE_BODY, 0, 0, Ink.Text, State.Rest)
             }
             line = line.offset(0.0, line.h)
         }
         lc_emit_meta_rule(mut vs, clip)
         let lf_r = ui.Rect { x: LC_INNER_X, y: LC_FOOT_Y, w: 200.0, h: 16.0 }
         if m.stat_a.len() > 0 && m.stat_b.len() > 0 {
-            view_ink_text(mut vs, lf_r, clip, "${m.stat_a} · ${m.stat_b}", TYPE_MICRO, 0, 0, Ink.Quiet, State.Rest)
+            view_raw_ink_text(mut vs, lf_r, clip, "${m.stat_a} · ${m.stat_b}", TYPE_MICRO, 0, 0, Ink.Quiet, State.Rest)
         } else if m.stat_a.len() > 0 {
-            view_ink_text(mut vs, lf_r, clip, m.stat_a, TYPE_MICRO, 0, 0, Ink.Quiet, State.Rest)
+            view_raw_ink_text(mut vs, lf_r, clip, m.stat_a, TYPE_MICRO, 0, 0, Ink.Quiet, State.Rest)
         } else if m.stat_b.len() > 0 {
-            view_ink_text(mut vs, lf_r, clip, m.stat_b, TYPE_MICRO, 0, 0, Ink.Quiet, State.Rest)
+            view_raw_ink_text(mut vs, lf_r, clip, m.stat_b, TYPE_MICRO, 0, 0, Ink.Quiet, State.Rest)
         }
-        let right_lbl = lc_status_footer(m, if m.author.len() > 0 { m.author } else { m.domain })
+        let right_lbl = lc_right_shown(vs.lang, m, if m.author.len() > 0 { m.author } else { m.domain })
         if right_lbl.len() > 0 {
-            view_ink_text(mut vs, lc_right_align(160.0, LC_FOOT_Y, 16.0), clip, lc_truncate_fit(right_lbl, 160.0, TYPE_MICRO, 0), TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, lc_right_align(160.0, LC_FOOT_Y, 16.0), clip, lc_truncate_fit(right_lbl, 160.0, TYPE_MICRO, 0), TYPE_MICRO, 0, 2, Ink.Faint, State.Rest)
         }
     }
 }
@@ -462,12 +470,12 @@ priv fn vm_emit_clip_link_row(
     let t_fit = lc_truncate_fit(if m.title.len() > 0 { m.title } else { clip.preview }, tw, TYPE_LABEL, 1)
     let s_fit = lc_truncate_fit(if m.subtitle.len() > 0 { m.subtitle } else { m.domain }, tw, TYPE_MICRO, 0)
     let (title_r, sub_r) = ui.Rect { x: PROC_TITLE_X, y: ry + 3.0, w: tw, h: 29.5 }.split_top(16.0, 0.5)
-    view_ink_text(mut vs, title_r, list_clip, t_fit, TYPE_LABEL, 1, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
-    view_ink_text(mut vs, sub_r, list_clip, s_fit, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+    view_raw_ink_text(mut vs, title_r, list_clip, t_fit, TYPE_LABEL, 1, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
+    view_raw_ink_text(mut vs, sub_r, list_clip, s_fit, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
     let tag_r = ui.Rect { x: SPLIT_CONTENT_RIGHT - 46.0, y: ry + 9.0, w: 46.0, h: 18.0 }
     if spos > 0 {
         view_ink_text(mut vs, tag_r, list_clip, "#$spos", TYPE_MICRO, 2, 2, Ink.Accent, State.Selected)
     } else if tag.len() > 0 {
-        view_ink_text(mut vs, tag_r, list_clip, tag, TYPE_MICRO, 1, 2, Ink.Faint, State.Rest)
+        view_raw_ink_text(mut vs, tag_r, list_clip, tag, TYPE_MICRO, 1, 2, Ink.Faint, State.Rest)
     }
 }

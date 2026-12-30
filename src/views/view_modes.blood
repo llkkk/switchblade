@@ -142,13 +142,13 @@ priv fn render_processes_view(
                 view_emit_row_symbol_tile(mut vs, row_icon_rect(ry), RowSymbolTile { symbol: if has_port { "network" } else { "cpu" }, accent: has_port, selected: is_sel }, list_clip, LAYER_BASE)
             }
             let title = proc_title(p)
-            let title_w = view_text_w_lang(vs.lang, title, TYPE_LABEL, 1)
+            let title_w = view_text_w(title, TYPE_LABEL, 1)
             let title_box_w: f32 = if title_w > 220.0 { 220.0 } else { title_w + 6.0 }
-            view_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: ry + 7.5, w: title_box_w, h: 21.0 }, list_clip, title, TYPE_LABEL, 1, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
+            view_raw_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: ry + 7.5, w: title_box_w, h: 21.0 }, list_clip, title, TYPE_LABEL, 1, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
             let cmd_x = ROW_TEXT_X + title_box_w + 8.0
             let cmd_w = PANEL_W - 228.0 - cmd_x
             if cmd_w > 40.0 {
-                view_ink_text(mut vs, ui.Rect { x: cmd_x, y: ry + 8.0, w: cmd_w, h: 20.0 }, list_clip, p.command, TYPE_UI, 0, 0, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
+                view_raw_ink_text(mut vs, ui.Rect { x: cmd_x, y: ry + 8.0, w: cmd_w, h: 20.0 }, list_clip, p.command, TYPE_UI, 0, 0, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
             }
             let meta = process_view_meta(p)
             view_ink_text(mut vs, ui.Rect { x: PANEL_W - SPINE_X - 198.0, y: ry + 8.0, w: 198.0, h: 20.0 }, list_clip, meta, TYPE_CHIP, 0, 2, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
@@ -265,12 +265,12 @@ priv fn render_emoji_view(
             view_emit_icon(mut vs, ui.Rect { x: SPINE_X, y: FOOTER_CAP_Y + 1.0, w: 18.0, h: 18.0 }, full_clip, cur.glyph, ICON_EMOJI | RUN_OV, 0, 15.0, IconTint.Native)
         }
         let name_x = SPINE_X + glyphs_w + 5.0
-        let name_w = view_text_w_lang(vs.lang, cur.name, TYPE_BODY, 1)
+        let name_w = view_text_w(cur.name, TYPE_BODY, 1)
         let name_max = std.num.max(hints_l - 16.0 - name_x, 0.0)
         let clamped_nw = std.num.min(if name_w > 260.0 { 260.0 } else { name_w + 4.0 }, name_max)
         if clamped_nw > 20.0 || (clamped_nw > 0.0 && clamped_nw >= name_w) {
             let name_r = ui.Rect { x: name_x, y: FOOTER_CAP_Y, w: clamped_nw, h: 20.0 }
-            view_ink_text(mut vs, name_r, name_r, cur.name, TYPE_BODY, 1, RUN_OV, Ink.Text, State.Rest)
+            view_raw_ink_text(mut vs, name_r, name_r, cur.name, TYPE_BODY, 1, RUN_OV, Ink.Text, State.Rest)
         }
         let cat_x = name_x + clamped_nw + 4.0
         let cat_w = hints_l - 16.0 - cat_x
@@ -395,7 +395,11 @@ priv fn render_camera_view(
     vm_emit_cam_pill(mut vs, dev_r, 15.0, full_clip)
     view_emit_icon(mut vs, dev_r.offset(11.0, 8.0).with_w(14.0).with_h(14.0), full_clip, if toast.len() > 0 { "checkmark.circle.fill" } else { "video.fill" }, ICON_SF_SYMBOL | RUN_OV, 1, 12.0, IconTint.Role { ink: if toast.len() > 0 { Ink.AccentSoft } else { Ink.Title }, state: State.Selected })
     let dev_txt_pad: f32 = if platform.is_windows() { 42.0 } else { 57.0 }
-    view_ink_text(mut vs, dev_r.offset(31.0, 5.0).with_w(dev_r.w - dev_txt_pad).with_h(20.0), full_clip, left_txt, TYPE_UI, 1, RUN_OV, Ink.Title, State.Selected)
+    if toast.len() == 0 && cam.device_name.len() > 0 {
+        view_raw_ink_text(mut vs, dev_r.offset(31.0, 5.0).with_w(dev_r.w - dev_txt_pad).with_h(20.0), full_clip, left_txt, TYPE_UI, 1, RUN_OV, Ink.Title, State.Selected)
+    } else {
+        view_ink_text(mut vs, dev_r.offset(31.0, 5.0).with_w(dev_r.w - dev_txt_pad).with_h(20.0), full_clip, left_txt, TYPE_UI, 1, RUN_OV, Ink.Title, State.Selected)
+    }
     if !actions.open {
         let snap_r = cam_snap_rect()
         let act_r = cam_actions_rect(is_live)

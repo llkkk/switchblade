@@ -73,8 +73,8 @@ priv fn windows_emit_row(mut vs: LauncherViewState, w: OpenWindow, ry: f32, is_s
 
     if secondary.len() > 0 {
         let title_r = ui.Rect { x: ROW_TEXT_X, y: ry + 2.5, w: text_w, h: 18.0 }
-        view_ink_text(mut vs, title_r, clip, primary, TYPE_LABEL, tw, 0, tink, tst)
-        view_ink_text(
+        view_raw_ink_text(mut vs, title_r, clip, primary, TYPE_LABEL, tw, 0, tink, tst)
+        view_raw_ink_text(
             mut vs,
             title_r.offset(0.0, 16.0).with_h(15.0),
             clip,
@@ -87,7 +87,7 @@ priv fn windows_emit_row(mut vs: LauncherViewState, w: OpenWindow, ry: f32, is_s
         )
     } else {
         let single_r = ui.Rect { x: ROW_TEXT_X, y: cy - 10.0, w: text_w, h: 20.0 }
-        view_ink_text(mut vs, single_r, clip, primary, TYPE_ROW, tw, 0, tink, tst)
+        view_raw_ink_text(mut vs, single_r, clip, primary, TYPE_ROW, tw, 0, tink, tst)
     }
 }
 

@@ -158,7 +158,7 @@ priv fn chat_model_pill_rect_lang(lang: UiLang, chat: ChatState) -> ui.Rect need
     if mlbl.len() == 0 { return ui.Rect.zero() }
     let slbl = chat_status_pill_label(chat)
     let status_w = if slbl.len() > 0 { header_pill_lead_w_lang(lang, slbl) + 8.0 } else { 0.0 }
-    let mw = std.num.min(view_text_w_lang(lang, mlbl, TYPE_CHIP, 1) + 22.0, 210.0)
+    let mw = std.num.min(view_text_w(mlbl, TYPE_CHIP, 1) + 22.0, 210.0)
     let base = header_pill_rect(mw)
     base.offset(-status_w, 0.0)
 }
@@ -219,10 +219,11 @@ priv fn chat_emit_header(
     view_emit_mode_header(mut vs, query, query_w_pt, ph, reserve_w, SearchInputOptions { sel_all: opts.query_sel_all, hide_caret: actions_open || chat.picker.open }, full_clip)
     if model_r.w > 0.0 {
         view_emit_header_pill(mut vs, model_r, HeaderPill {
-            label: view_fit_text_lang(vs.lang, model_lbl, model_r.w - 16.0, TYPE_CHIP, 1),
+            label: view_fit_text(model_lbl, model_r.w - 16.0, TYPE_CHIP, 1),
             fill: if chat.picker.open { GlassTone.ControlLit } else { GlassTone.Card },
             rim: GlassTone.ControlRim,
             ink: Ink.Quiet,
+            raw: true,
         }, full_clip)
     }
     if show_pill {
@@ -419,7 +420,7 @@ priv fn chat_emit_lines(mut vs: LauncherViewState, chat: ChatState, vp_top: f32,
                     else { ly }
                 let draw_h: f32 = if line.is_fence_header { 20.0 } else { line.h_pt }
                 let box_w = std.num.max(PANEL_W - sx, w_pt + 12.0)
-                view_ink_text(
+                view_raw_ink_text(
                     mut vs, ui.Rect { x: sx, y: draw_y, w: box_w, h: draw_h },
                     vp_clip, sp.text, fsz, wt, 0, sp.ink,
                     if line.is_user_header { State.Selected } else { State.Rest },
@@ -596,11 +597,15 @@ priv fn chat_emit_model_picker(mut vs: LauncherViewState, chat: ChatState, full_
     let in_r = ui.Rect { x: box_r.x + 10.0, y: box_r.y + 10.0, w: box_r.w - 20.0, h: 32.0 }
     view_fill(mut vs, in_r, full_clip, 8.0, vs.th.surface_row(Surface.Sunken, State.Rest).with_alpha(0.75))
     let show_q = p.query.len() > 0
+    if show_q {
+        view_raw_ink_text(mut vs, in_r.offset(10.0, 0.0).with_w(in_r.w - 20.0), full_clip, p.query, TYPE_LABEL, 0, RUN_OV, Ink.Title, State.Rest)
+    } else {
     view_ink_text(
         mut vs, in_r.offset(10.0, 0.0).with_w(in_r.w - 20.0),
-        full_clip, if show_q { p.query.clone() } else { "Filter models or variants…" },
-        TYPE_LABEL, 0, RUN_OV, if show_q { Ink.Title } else { Ink.Faint }, State.Rest,
+        full_clip, "Filter models or variants…",
+        TYPE_LABEL, 0, RUN_OV, Ink.Faint, State.Rest,
     )
+    }
     if shown == 0 {
         let msg = if chat.server.models_loaded { "No matching models" } else { "Loading models from OpenCode…" }
         view_ink_text(mut vs, chat_picker_row_rect(0), full_clip, msg, TYPE_LABEL, 0, RUN_OV | 1, Ink.Faint, State.Rest)

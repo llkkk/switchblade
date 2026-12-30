@@ -75,8 +75,14 @@ priv fn view_emit_settings_hotkey_row(mut vs: LauncherViewState, row: HotkeyList
     let avail = std.num.max(note_l - 16.0 - ROW_TEXT_X, 0.0)
     let kind = row.detail()
     let reserve = if row.missing { view_text_w_lang(vs.lang, kind, TYPE_LABEL, 0) + 10.0 } else { 0.0 }
-    let title_w = std.num.min(view_text_w_lang(vs.lang, row.title, TYPE_ROW, 0) + 4.0, std.num.max(0.0, avail - reserve))
-    view_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: cy - 10.5, w: title_w, h: 21.0 }, clip, view_fit_text_lang(vs.lang, row.title, title_w, TYPE_ROW, 0), TYPE_ROW, 0, 0, if is_sel { Ink.Title } else if row.off { Ink.Quiet } else { Ink.Text }, state)
+    let title_ui = row.key.starts_with("cmd:") || row.key.starts_with("setting:")
+    let title_w = std.num.min((if title_ui { view_text_w_lang(vs.lang, row.title, TYPE_ROW, 0) } else { view_text_w(row.title, TYPE_ROW, 0) }) + 4.0, std.num.max(0.0, avail - reserve))
+    let title_r = ui.Rect { x: ROW_TEXT_X, y: cy - 10.5, w: title_w, h: 21.0 }
+    if title_ui {
+        view_ink_text(mut vs, title_r, clip, view_fit_text_lang(vs.lang, row.title, title_w, TYPE_ROW, 0), TYPE_ROW, 0, 0, if is_sel { Ink.Title } else if row.off { Ink.Quiet } else { Ink.Text }, state)
+    } else {
+        view_raw_ink_text(mut vs, title_r, clip, view_fit_text(row.title, title_w, TYPE_ROW, 0), TYPE_ROW, 0, 0, if is_sel { Ink.Title } else if row.off { Ink.Quiet } else { Ink.Text }, state)
+    }
     let kind_x = ROW_TEXT_X + title_w + 6.0
     let kind_w = std.num.min(view_text_w_lang(vs.lang, kind, TYPE_LABEL, 0) + 4.0, std.num.max(note_l - 16.0 - kind_x, 0.0))
     if kind_w > 0.0 {

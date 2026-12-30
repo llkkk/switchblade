@@ -288,8 +288,11 @@ priv fn view_emit_actions_popover_content(mut vs: LauncherViewState, actions: Ac
     if has_q && actions.query_sel_all {
         view_layer_box(mut vs, lay.place(POP_SPINE_X - 2.0, foot_y + 7.5, qw + 4.0, 20.0), clip, LAYER_OV, 4.0, 0.0, view_glass_themed(vs.th, GlassTone.AccentFill), ui.Color.clear())
     }
-    let q_txt = if has_q { actions.query.clone() } else { ACTIONS_SEARCH_PLACEHOLDER }
-    view_text(mut vs, lay.place(POP_SPINE_X, foot_y + 7.5, max_qw, 20.0), clip, q_txt, align: RUN_OV, ink: if has_q { Ink.Title } else { Ink.Faint }, state: if has_q { State.Selected } else { State.Rest })
+    if has_q {
+        view_raw_text(mut vs, lay.place(POP_SPINE_X, foot_y + 7.5, max_qw, 20.0), clip, actions.query, TextOptions { align: RUN_OV, ink: Ink.Title, state: State.Selected })
+    } else {
+        view_text(mut vs, lay.place(POP_SPINE_X, foot_y + 7.5, max_qw, 20.0), clip, ACTIONS_SEARCH_PLACEHOLDER, align: RUN_OV, ink: Ink.Faint, state: State.Rest)
+    }
     if !actions.query_sel_all {
         let cx = if has_q { POP_SPINE_X + qw + 1.5 } else { POP_SPINE_X - 2.0 }
         view_layer_box(mut vs, lay.place(cx, foot_y + 10.5, 1.5, 14.0), clip, LAYER_OV, 0.75, 0.0, if vs.th.graphite { graphite(.Caret) } else { view_glass_themed(vs.th, GlassTone.Caret) }, ui.Color.clear())

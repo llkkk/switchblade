@@ -105,23 +105,27 @@ priv fn deck_emit_card_body(
             vs.th.border(Border.Strong, State.Rest),
         )
         let ty = sw_r.bottom() + 10.0
-        view_ink_text(mut vs, ui.Rect { x: body_x, y: ty, w: body_w, h: 20.0 }, card_clip, view_fit_text_lang(vs.lang, col.hex, body_w, TYPE_ROW, 2), TYPE_ROW, 2, ov, Ink.Title, State.Selected)
+        view_raw_ink_text(mut vs, ui.Rect { x: body_x, y: ty, w: body_w, h: 20.0 }, card_clip, view_fit_text(col.hex, body_w, TYPE_ROW, 2), TYPE_ROW, 2, ov, Ink.Title, State.Selected)
         let meta_line = "${col.rgb_str} · ${col.oklch_str}"
-        view_ink_text(mut vs, ui.Rect { x: body_x, y: ty + 22.0, w: body_w, h: 18.0 }, card_clip, view_fit_text_lang(vs.lang, meta_line, body_w, TYPE_MICRO, 0), TYPE_MICRO, 4, ov, Ink.Quiet, State.Rest)
+        view_raw_ink_text(mut vs, ui.Rect { x: body_x, y: ty + 22.0, w: body_w, h: 18.0 }, card_clip, view_fit_text(meta_line, body_w, TYPE_MICRO, 0), TYPE_MICRO, 4, ov, Ink.Quiet, State.Rest)
     } else if clip_entry.kind is ClipKind.Link && clip_entry.link_meta.title.len() > 0 {
         let host_str = if clip_entry.link_meta.domain.len() > 0 { clip_entry.link_meta.domain.clone() } else { "Link" }
-        view_ink_text(mut vs, ui.Rect { x: body_x, y: body_y, w: body_w, h: 17.0 }, card_clip, view_fit_text_lang(vs.lang, host_str, body_w, TYPE_MICRO, 2), TYPE_MICRO, 2, ov, Ink.AccentSoft, State.Rest)
+        if clip_entry.link_meta.domain.len() > 0 {
+            view_raw_ink_text(mut vs, ui.Rect { x: body_x, y: body_y, w: body_w, h: 17.0 }, card_clip, view_fit_text(host_str, body_w, TYPE_MICRO, 2), TYPE_MICRO, 2, ov, Ink.AccentSoft, State.Rest)
+        } else {
+            view_ink_text(mut vs, ui.Rect { x: body_x, y: body_y, w: body_w, h: 17.0 }, card_clip, view_fit_text_lang(vs.lang, host_str, body_w, TYPE_MICRO, 2), TYPE_MICRO, 2, ov, Ink.AccentSoft, State.Rest)
+        }
         let lines = clip_preview_lines(clip_entry.link_meta.title, 2, 42)
         let ly = body_y + 20.0
         for ln in lines {
-            view_ink_text(mut vs, ui.Rect { x: body_x, y: ly, w: body_w, h: 20.0 }, card_clip, view_fit_text_lang(vs.lang, ln, body_w, TYPE_TITLE_SM, 2), TYPE_TITLE_SM, 2, ov, Ink.Title, State.Selected)
+            view_raw_ink_text(mut vs, ui.Rect { x: body_x, y: ly, w: body_w, h: 20.0 }, card_clip, view_fit_text(ln, body_w, TYPE_TITLE_SM, 2), TYPE_TITLE_SM, 2, ov, Ink.Title, State.Selected)
             ly = ly + 20.0
         }
         let sub_src = if clip_entry.link_meta.body.len() > 0 { clip_entry.link_meta.body.clone() } else { clip_entry.text.clone() }
         let sub_lines = clip_preview_lines(sub_src, 2, 48)
         for sl in sub_lines {
             if ly + 17.0 <= card_r.bottom() - 8.0 {
-                view_ink_text(mut vs, ui.Rect { x: body_x, y: ly + 2.0, w: body_w, h: 17.0 }, card_clip, view_fit_text_lang(vs.lang, sl, body_w, TYPE_UI, 0), TYPE_UI, 0, ov, Ink.Quiet, State.Rest)
+                view_raw_ink_text(mut vs, ui.Rect { x: body_x, y: ly + 2.0, w: body_w, h: 17.0 }, card_clip, view_fit_text(sl, body_w, TYPE_UI, 0), TYPE_UI, 0, ov, Ink.Quiet, State.Rest)
                 ly = ly + 18.0
             }
         }
@@ -135,8 +139,8 @@ priv fn deck_emit_card_body(
         for i: u64 in 0..lines.len() {
             let ln = lines[i]
             if ln.len() > 0 {
-                let fitted = view_fit_text_lang(vs.lang, ln, body_w, fsz, if is_code { 4 } else { 0 })
-                view_ink_text(
+                let fitted = view_fit_text(ln, body_w, fsz, if is_code { 4 } else { 0 })
+                view_raw_ink_text(
                     mut vs,
                     ui.Rect { x: body_x, y: ly, w: body_w, h: 20.0 },
                     card_clip,
@@ -244,16 +248,16 @@ priv fn deck_emit_card(
             view_layer_box(mut vs, pill_r, card_clip, layer, 9.0, RULE_W, pill_fill, pill_rim)
             view_ink_text(mut vs, pill_r.offset(0.0, 1.0), card_clip, badge_txt, TYPE_MICRO, 2, 1 | ov, if slot_1 == 1 { Ink.AccentSoft } else { Ink.Quiet }, State.Rest)
 
-            let src_lbl = if clip_entry.src_name.len() > 0 { clip_entry.src_name.clone() } else { clip_kind_label(clip_entry.kind) }
-            let age_lbl = clip_relative_time(clip_entry.copied_at_s, now_s)
-            let meta_txt = "$src_lbl · $age_lbl"
+            let src_plain = if clip_entry.src_name.len() > 0 { clip_entry.src_name.clone() } else { i18n_tr(vs.lang, clip_kind_label(clip_entry.kind)) }
+            let age_lbl = i18n_tr(vs.lang, clip_relative_time(clip_entry.copied_at_s, now_s))
+            let meta_txt = "$src_plain · $age_lbl"
             let meta_x = icon_r.right() + 7.0
             let meta_w = std.num.max(pill_r.x - 8.0 - meta_x, 24.0)
-            view_ink_text(
+            view_raw_ink_text(
                 mut vs,
                 ui.Rect { x: meta_x, y: card_r.y + 13.0, w: meta_w, h: 18.0 },
                 card_clip,
-                view_fit_text_lang(vs.lang, meta_txt, meta_w, TYPE_UI, 1),
+                view_fit_text(meta_txt, meta_w, TYPE_UI, 1),
                 TYPE_UI,
                 1,
                 ov,
@@ -411,8 +415,8 @@ priv fn deck_emit_paste_together(
             let ly: f32 = body.y + 10.0
             for ln in lines {
                 if ln.len() > 0 {
-                    let fitted = view_fit_text_lang(vs.lang, ln, body.w - 24.0, TYPE_CHIP, 4)
-                    view_ink_text(mut vs, ui.Rect { x: body.x + 12.0, y: ly, w: body.w - 24.0, h: 18.0 }, body_clip, fitted, TYPE_CHIP, 4, RUN_OV, Ink.Text, State.Rest)
+                    let fitted = view_fit_text(ln, body.w - 24.0, TYPE_CHIP, 4)
+                    view_raw_ink_text(mut vs, ui.Rect { x: body.x + 12.0, y: ly, w: body.w - 24.0, h: 18.0 }, body_clip, fitted, TYPE_CHIP, 4, RUN_OV, Ink.Text, State.Rest)
                 }
                 ly = ly + 20.0
             }

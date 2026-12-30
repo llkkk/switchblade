@@ -77,6 +77,9 @@ pub fn zh_pattern(s: str) -> Option<str> {
 
 priv fn zh_piece(s: str) -> Option<str> {
     if zh_exact(s) is .Some(v) { return .Some(v) }
+    // Storage readouts draw their numeric suffix as a standalone run with a leading space.
+    if s == " items" || s == " item" { return .Some(" 个项目") }
+    if s == " free" { return .Some(" 可用") }
     let n = s.len()
     // "<N> results" / "1 result", "N items", counts
     if s.ends_with(" results") || s.ends_with(" result") {
@@ -247,12 +250,8 @@ priv fn zh_piece(s: str) -> Option<str> {
         let inner = s[8..(n - 1)]
         return .Some("查询“$inner”的释义")
     }
-    if s.starts_with("Search ") && s.ends_with("\"") {
-        if find_sub(s, " for \"") is .Some(ci) && ci > 7 && ci + 6 < n {
-            let who = s[7..ci]
-            let q = s[(ci + 6)..(n - 1)]
-            return .Some("使用 $who 搜索“$q”")
-        }
+    if zh_search_for_parts(s) is .Some((who, q)) {
+        return .Some("使用 $who 搜索“$q”")
     }
     if s.starts_with("Search browser tabs for '") && s.ends_with("'") && n > 26 {
         let q = s[25..(n - 1)]
@@ -323,7 +322,11 @@ priv fn zh_piece(s: str) -> Option<str> {
     // "68.0 GB free" / "512 MB free"
     if s.ends_with(" free") && n > 5 {
         let head = s[0..(n - 5)]
-        if head.len() > 0 && head_is_digits(head) && head.contains(" ") { return .Some("$head 可用") }
+        if head.len() > 0 && head.byte(0) >= '0' && head.byte(0) <= '9' && head.contains(" ") { return .Some("$head 可用") }
+    }
+    if s.starts_with("sense ") {
+        let tail = s[6..n]
+        if tail.len() > 0 && head_is_digits(tail) { return .Some("义项 $tail") }
     }
     // "In 15m" / "In 1h 30m" relative starts
     if s.starts_with("In ") {
@@ -336,6 +339,23 @@ priv fn zh_piece(s: str) -> Option<str> {
     if s.starts_with("Finished in ") && s.ends_with(" s") && n > 14 {
         let mid = s[12..(n - 2)]
         if mid.len() > 0 && head_is_digits(mid) { return .Some("用时 $mid 秒") }
+    }
+    // Bluetooth Root preview: "<device> + <N> connected" (the first device plus N more connected).
+    // Keep the device name verbatim; only the program-generated count sentence translates.
+    if s.ends_with(" connected") && n > 13 {
+        let end = n - 10
+        let i = end
+        while i > 0 {
+            i = i - 1
+            if i + 2 < end && s.byte(i) == ' ' && s.byte(i + 1) == '+' && s.byte(i + 2) == ' ' {
+                let head = s[0..i]
+                let cnt = s[(i + 3)..end]
+                if head.len() > 0 && cnt.len() > 0 && head_is_digits(cnt) {
+                    return .Some("$head + $cnt 台已连接")
+                }
+                break ()
+            }
+        }
     }
     // Bluetooth battery parts: "L 82%", "R 79%", "Case 65%"
     if s.starts_with("L ") && s.ends_with("%") && n > 3 {
@@ -396,6 +416,29 @@ priv fn zh_piece(s: str) -> Option<str> {
     if s.starts_with("Search (") && s.ends_with(")") && n > 9 {
         let inner = s[8..(n - 1)]
         return .Some("搜索（$inner）")
+    }
+    .None
+}
+
+/// Split a program-generated `Search <service> for "<query>"` title into its service name and
+/// query. Neither piece is ever translated; `.None` leaves any other text untouched.
+pub fn zh_search_for_parts(s: str) -> Option<(str, str)> {
+    let n = s.len()
+    if s.starts_with("Search ") && s.ends_with("\"") && n > 12 {
+        if find_sub(s, " for \"") is .Some(ci) && ci > 7 && ci + 6 < n - 1 {
+            let who = s[7..ci]
+            let q = s[(ci + 6)..(n - 1)]
+            if who.len() > 0 && q.len() > 0 { return .Some((who.clone(), q.clone())) }
+        }
+    }
+    .None
+}
+
+/// Localized frame for a generated quicklink search row, only when `expected_service` matches the
+/// service name in the title (a quicklink search result, not a user-named quicklink).
+pub fn zh_search_for_title(s: str, expected_service: str) -> Option<str> {
+    if zh_search_for_parts(s) is .Some((who, q)) {
+        if expected_service.len() > 0 && who == expected_service { return .Some("使用 $who 搜索“$q”") }
     }
     .None
 }

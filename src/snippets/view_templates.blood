@@ -28,7 +28,7 @@ priv fn hit_test_tpl_field(count: u64, px: f32, py: f32) -> Option<u64> {
 priv fn view_emit_tpl_field(mut vs: LauncherViewState, index: u64, fld: TemplateField, inp: SnipEdField, focused: bool, clip: ui.Rect) needs { TextMeasure } {
     let r = tpl_field_rect(index)
     let lr = ui.Rect { x: TPL_LABEL_X, y: r.y + 5.0, w: TPL_LABEL_W, h: 20.0 }
-    view_text(mut vs, lr, clip, view_fit_text_lang(vs.lang, fld.name, TPL_LABEL_W, TYPE_LABEL, 0), size: TYPE_LABEL, align: 2, ink: if focused { Ink.Title } else { Ink.Quiet })
+    view_raw_text(mut vs, lr, clip, view_fit_text(fld.name, TPL_LABEL_W, TYPE_LABEL, 0), TextOptions { size: TYPE_LABEL, align: 2, ink: if focused { Ink.Title } else { Ink.Quiet } })
     let hovered = view_track_hover(mut vs, r)
     if focused {
         view_box(mut vs, r, clip, RADIUS_CONTROL, 1.0, view_glass_themed(vs.th, GlassTone.ControlLit), view_glass_themed(vs.th, GlassTone.AccentStrong))
@@ -48,18 +48,18 @@ priv fn view_emit_tpl_field(mut vs: LauncherViewState, index: u64, fld: Template
         }
         return ()
     }
-    let full_w = view_text_w_lang(vs.lang, inp.text, TYPE_LABEL, 0)
-    let caret_w = if inp.cursor == inp.text.len() { full_w } else { view_text_w_lang(vs.lang, inp.text[0..inp.cursor].clone(), TYPE_LABEL, 0) }
+    let full_w = view_text_w(inp.text, TYPE_LABEL, 0)
+    let caret_w = if inp.cursor == inp.text.len() { full_w } else { view_text_w(inp.text[0..inp.cursor].clone(), TYPE_LABEL, 0) }
     let sx = if focused { ti_scroll_x(full_w, caret_w, inner_w) } else { 0.0 }
     let (lo, hi): (u64, u64) = if focused { ti_sel_range(inp.text, inp.cursor, inp.anchor) } else { (0, 0) }
     if focused && hi > lo {
-        let x0 = inner_x - sx + view_text_w_lang(vs.lang, inp.text[0..lo].clone(), TYPE_LABEL, 0)
-        let x1 = inner_x - sx + view_text_w_lang(vs.lang, inp.text[0..hi].clone(), TYPE_LABEL, 0)
+        let x0 = inner_x - sx + view_text_w(inp.text[0..lo].clone(), TYPE_LABEL, 0)
+        let x1 = inner_x - sx + view_text_w(inp.text[0..hi].clone(), TYPE_LABEL, 0)
         if x1 - x0 > 0.5 {
             view_fill(mut vs, ui.Rect { x: x0 - 1.5, y: r.y + pad_y, w: x1 - x0 + 3.0, h: 20.0 }, text_clip, 4.0, view_glass_themed(vs.th, GlassTone.AccentFill))
         }
     }
-    view_text(mut vs, ui.Rect { x: inner_x - sx, y: r.y + pad_y, w: full_w + 16.0, h: 20.0 }, text_clip, inp.text, size: TYPE_LABEL, ink: Ink.Title)
+    view_raw_text(mut vs, ui.Rect { x: inner_x - sx, y: r.y + pad_y, w: full_w + 16.0, h: 20.0 }, text_clip, inp.text, TextOptions { size: TYPE_LABEL, ink: Ink.Title })
     if focused && lo == hi {
         view_fill(mut vs, ui.Rect { x: inner_x + caret_w - sx, y: r.y + pad_y + 1.5, w: 1.5, h: caret_h }, text_clip, 0.75, view_glass_themed(vs.th, GlassTone.Caret))
     }
@@ -129,7 +129,7 @@ priv fn render_template_form_view(mut vs: LauncherViewState, st: LauncherState, 
             for ln in lines {
                 if ly + 18.0 > card.bottom() - 8.0 { break () }
                 if ln.len() > 0 {
-                    view_text(mut vs, ui.Rect { x: card.x + 12.0, y: ly, w: inner_w, h: 18.0 }, card, view_fit_text_lang(vs.lang, ln, inner_w, TYPE_UI, 0), size: TYPE_UI, ink: Ink.Text)
+                    view_raw_text(mut vs, ui.Rect { x: card.x + 12.0, y: ly, w: inner_w, h: 18.0 }, card, view_fit_text(ln, inner_w, TYPE_UI, 0), TextOptions { size: TYPE_UI, ink: Ink.Text })
                 }
                 ly = ly + 18.0
             }

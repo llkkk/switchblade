@@ -78,15 +78,15 @@ priv fn view_emit_snip_ed_line(mut vs: LauncherViewState, line: str, line_start:
     if hi > lo && hi > line_start && lo <= line_end {
         let a = std.num.max(lo, line_start) - line_start
         let b = std.num.min(hi, line_end) - line_start
-        let x0 = line_r.x - sx + view_text_w_lang(vs.lang, line[0..a], TYPE_LABEL, 0)
-        let x1 = line_r.x - sx + view_text_w_lang(vs.lang, line[0..b], TYPE_LABEL, 0) + (if hi > line_end { 4.0 } else { 0.0 })
+        let x0 = line_r.x - sx + view_text_w(line[0..a], TYPE_LABEL, 0)
+        let x1 = line_r.x - sx + view_text_w(line[0..b], TYPE_LABEL, 0) + (if hi > line_end { 4.0 } else { 0.0 })
         if x1 - x0 > 0.5 {
             view_fill(mut vs, ui.Rect { x: x0 - 1.5, y: line_r.y, w: x1 - x0 + 3.0, h: line_r.h }, text_clip, 4.0, view_glass_themed(vs.th, GlassTone.AccentFill))
         }
     }
     if line.len() > 0 {
-        let w = view_text_w_lang(vs.lang, line, TYPE_LABEL, 0)
-        view_text(mut vs, line_r.offset(-sx, 0.0).with_w(w + 16.0), text_clip, line, size: TYPE_LABEL, ink: Ink.Title)
+        let w = view_text_w(line, TYPE_LABEL, 0)
+        view_raw_text(mut vs, line_r.offset(-sx, 0.0).with_w(w + 16.0), text_clip, line, TextOptions { size: TYPE_LABEL, ink: Ink.Title })
     }
 }
 
@@ -212,7 +212,7 @@ priv fn render_snippet_editor_view(mut vs: LauncherViewState, ed: SnippetEditorS
         let hover = view_track_hover(mut vs, r)
         if hover { hovered_token = .Some(i) }
         view_fill(mut vs, r, clip, RADIUS_CONTROL, view_glass_themed(vs.th, if hover { GlassTone.ControlLit } else { GlassTone.ChipActive }))
-        view_text(mut vs, r, clip, SNIP_ED_TOKENS[i], size: TYPE_CHIP, weight: 1, align: 1, ink: if hover { Ink.Title } else { Ink.Text })
+        view_raw_text(mut vs, r, clip, SNIP_ED_TOKENS[i], TextOptions { size: TYPE_CHIP, weight: 1, align: 1, ink: if hover { Ink.Title } else { Ink.Text } })
     }
     let note_r = ui.Rect { x: SNIP_ED_X, y: 390.0, w: SNIP_ED_W, h: 18.0 }
     if ed.note.len() > 0 {
@@ -240,7 +240,7 @@ priv fn view_emit_snip_ed_status(mut vs: LauncherViewState, note_r: ui.Rect, cli
     } else if hovered_token is .Some(token) {
         view_text(mut vs, note_r, clip, view_fit_text_lang(vs.lang, snippet_editor_token_help(token), note_r.w, TYPE_CHIP, 0), size: TYPE_CHIP, ink: Ink.Text)
     } else if preview.len() > 0 {
-        view_text(mut vs, note_r, clip, view_fit_text_lang(vs.lang, preview, note_r.w, TYPE_CHIP, 0), size: TYPE_CHIP, ink: Ink.Quiet)
+        view_raw_text(mut vs, note_r, clip, view_fit_text(preview, note_r.w, TYPE_CHIP, 0), TextOptions { size: TYPE_CHIP, ink: Ink.Quiet })
     } else {
         let nl = if vs.linux_keys { "Shift+Enter" } else { "⇧↵" }
         let tip = "$nl adds a line. Fields: {argument name=\"Name\" default=\"…\"}"

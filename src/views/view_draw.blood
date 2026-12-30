@@ -181,7 +181,7 @@ priv fn view_layer_box(mut vs: LauncherViewState, rect: ui.Rect, clip: ui.Rect, 
     encode_quad(mut vs.buffers, rect, clip, 0, layer, radius, border_w, fill, rim, 0.0, 0.0, 0.0, vs.fade)
 }
 
-/// Emit text colored strictly by a semantic (Ink, State) token from the active theme.
+/// Emit text colored strictly by a semantic (Ink, State) token from the active theme, localized as UI copy.
 priv fn view_ink_text(
     mut vs: LauncherViewState,
     rect: ui.Rect,
@@ -193,9 +193,26 @@ priv fn view_ink_text(
     ink: Ink,
     st: State,
 ) {
-    let (r, g, b, a) = vs.th.glyph_rgba(ink, st)
     let shown = i18n_tr(vs.lang, txt)
-    let (off, len) = view_push_text(mut vs.text, shown)
+    view_raw_ink_text(mut vs, rect, clip, shown, size, weight, align, ink, st)
+}
+
+/// Emit text colored strictly by a semantic (Ink, State) token without localization. User inputs,
+/// app/file/device names and every other external content draw through this so their bytes and
+/// measured widths stay exactly as supplied.
+priv fn view_raw_ink_text(
+    mut vs: LauncherViewState,
+    rect: ui.Rect,
+    clip: ui.Rect,
+    txt: str,
+    size: f32,
+    weight: u8,
+    align: u8,
+    ink: Ink,
+    st: State,
+) {
+    let (r, g, b, a) = vs.th.glyph_rgba(ink, st)
+    let (off, len) = view_push_text(mut vs.text, txt)
     encode_text_run(mut vs.buffers, rect, clip, off, len, size, weight, align, r, g, b, view_fade_a8(a, vs.fade))
 }
 
@@ -218,9 +235,60 @@ priv fn view_text(mut vs: LauncherViewState, rect: ui.Rect, clip: ui.Rect, text:
     view_ink_text(mut vs, rect, clip, text, options.size, options.weight, options.align, options.ink, options.state)
 }
 
+/// Emit external/user content in `rect` without translation; measure it with raw `view_text_w`.
+priv fn view_raw_text(mut vs: LauncherViewState, rect: ui.Rect, clip: ui.Rect, text: str, options: TextOptions) {
+    view_raw_ink_text(mut vs, rect, clip, text, options.size, options.weight, options.align, options.ink, options.state)
+}
+
 /// Emit text with matched UTF-8 bytes highlighted via `hl_mask` using theme semantic tokens.
 /// A 48-byte `ui.TextRun` carries one ink, so each matched and unmatched span is its own run,
 /// positioned at its measured prefix width (`view_text_w`) with the base or highlight ink.
+/// Highlighted raw text for external content: same spans and advances, no localization.
+priv fn view_raw_ink_text_hl(
+    mut vs: LauncherViewState,
+    rect: ui.Rect,
+    clip: ui.Rect,
+    txt: str,
+    size: f32,
+    weight: u8,
+    align: u8,
+    base_ink: Ink,
+    hl_ink: Ink,
+    st: State,
+    hl_mask: u64,
+) needs { TextMeasure } {
+    if hl_mask == 0 {
+        view_raw_ink_text(mut vs, rect, clip, txt, size, weight, align, hl_ink, st)
+        return ()
+    }
+    let base = vs.th.ink_row(base_ink, st)
+    let hi = vs.th.ink_row(hl_ink, st)
+    let (off, _) = view_push_text(mut vs.text, txt)
+    let al = align & 3
+    let x: f32 = if al == 0 {
+        rect.x
+    } else {
+        let total_w = view_text_w(txt, size, weight.to_u64())
+        if al == 1 { rect.x + (rect.w - total_w) * 0.5 } else { rect.x + rect.w - total_w }
+    }
+    let from: u64 = 0
+    while from < txt.len() {
+        let (to, lit) = hl_next_span(txt, from, hl_mask)
+        if to <= from { break () }
+        let seg_w: f32 = view_text_w(txt[from..to], size, weight.to_u64())
+        let r8: u8 = if lit { hi.r8() } else { base.r8() }
+        let g8: u8 = if lit { hi.g8() } else { base.g8() }
+        let b8: u8 = if lit { hi.b8() } else { base.b8() }
+        let a8: u8 = if lit { view_fade_a8(hi.a8(), vs.fade) } else { view_fade_a8(base.a8(), vs.fade) }
+        encode_text_run(
+            mut vs.buffers, ui.Rect { x, y: rect.y, w: seg_w + 1.0, h: rect.h },
+            clip, off + from.to_u32(), (to - from).to_u32(), size, weight, align & RUN_OV, r8, g8, b8, a8,
+        )
+        x = x + seg_w
+        from = to
+    }
+}
+
 priv fn view_ink_text_hl(
     mut vs: LauncherViewState,
     rect: ui.Rect,

@@ -55,14 +55,22 @@ priv fn vm_emit_clip_meta_row(mut vs: LauncherViewState, y: f32, label: str, val
     view_ink_text(mut vs, val_r, full_clip, val, TYPE_MICRO, 0, 2, Ink.Quiet, State.Selected)
 }
 
+/// Metadata row whose value is external content (source app, OCR text, host, path): the label is
+/// localized UI copy, the value is never translated.
+priv fn vm_emit_clip_meta_row_raw(mut vs: LauncherViewState, y: f32, label: str, val: str, full_clip: ui.Rect) {
+    let (label_r, val_r) = ui.Rect { x: SPLIT_DETAIL_X, y, w: SPLIT_DETAIL_W, h: 17.0 }.split_left(100.0, 6.0)
+    view_ink_text(mut vs, label_r, full_clip, label, TYPE_MICRO, 1, 0, Ink.Faint, State.Rest)
+    view_raw_text(mut vs, val_r, full_clip, val, TextOptions { size: TYPE_MICRO, align: 2, ink: Ink.Quiet, state: State.Selected })
+}
+
 /// Split-pane left-column title + optional right-aligned trigger keyword (`Snippets`, `Quicklinks`).
 priv fn view_emit_split_keyword_row(mut vs: LauncherViewState, ry: f32, name: str, keyword: str, is_sel: bool, clip: ui.Rect) needs { TextMeasure } {
     let right = SPLIT_CONTENT_RIGHT
-    let kw_w: f32 = if keyword.len() > 0 { view_text_w_lang(vs.lang, keyword, TYPE_UI, 0) + 2.0 } else { 0.0 }
+    let kw_w: f32 = if keyword.len() > 0 { view_text_w(keyword, TYPE_UI, 0) + 2.0 } else { 0.0 }
     let name_w = right - kw_w - (if kw_w > 0.0 { 10.0 } else { 0.0 }) - ROW_TEXT_X
-    view_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: ry + 7.5, w: name_w, h: 21.0 }, clip, name, TYPE_BODY, 0, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
+    view_raw_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: ry + 7.5, w: name_w, h: 21.0 }, clip, name, TYPE_BODY, 0, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
     if kw_w > 0.0 {
-        view_ink_text(mut vs, ui.Rect { x: right - kw_w, y: ry + 8.0, w: kw_w, h: 20.0 }, clip, keyword, TYPE_UI, 0, 2, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
+        view_raw_ink_text(mut vs, ui.Rect { x: right - kw_w, y: ry + 8.0, w: kw_w, h: 20.0 }, clip, keyword, TYPE_UI, 0, 2, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
     }
 }
 

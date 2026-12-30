@@ -106,8 +106,8 @@ priv fn app_currency_page_scroll(mut st: LauncherState, dy: f32) -> bool {
 priv fn view_emit_currency_row(mut vs: LauncherViewState, idx: u64, ry: f32, is_sel: bool, is_saved: bool, clip: ui.Rect) {
     let line = ui.Rect { x: SPINE_X, y: ry + (ROW_H - 21.0) * 0.5, w: PANEL_W - SPINE_X * 2.0, h: 21.0 }
     let state = if is_sel { State.Selected } else { State.Rest }
-    view_text(mut vs, line.with_w(CURRENCY_CODE_W), clip, RATES_FIAT_CODES[idx], size: TYPE_LABEL, ink: Ink.Quiet, state: state)
-    view_text(mut vs, line.offset(CURRENCY_CODE_W, 0.0).with_w(320.0), clip, RATES_FIAT_NAMES[idx], size: TYPE_ROW, ink: if is_sel { Ink.Title } else { Ink.Text }, state: state)
+    view_raw_text(mut vs, line.with_w(CURRENCY_CODE_W), clip, RATES_FIAT_CODES[idx], TextOptions { size: TYPE_LABEL, ink: Ink.Quiet, state: state })
+    view_raw_text(mut vs, line.offset(CURRENCY_CODE_W, 0.0).with_w(320.0), clip, RATES_FIAT_NAMES[idx], TextOptions { size: TYPE_ROW, ink: if is_sel { Ink.Title } else { Ink.Text }, state: state })
     if is_saved {
         let check = ui.Rect { x: PANEL_W - SPINE_X - 15.0, y: ry + (ROW_H - 15.0) * 0.5, w: 15.0, h: 15.0 }
         view_emit_icon(mut vs, check, clip, "checkmark", ICON_SF_SYMBOL, 2, 13.0, IconTint.Role { ink: Ink.Accent, state: State.Selected })
@@ -116,7 +116,7 @@ priv fn view_emit_currency_row(mut vs: LauncherViewState, idx: u64, ry: f32, is_
 
 /// The picker: a search field in the header, then every match with its code, name and the saved one checked.
 priv fn render_settings_currency_page(mut vs: LauncherViewState, glass: GlassConfig, query: str, sel: u64, scroll: f32, saved: str, toast: str, clip: ui.Rect) needs { TextMeasure } {
-    let w = view_text_w_lang(vs.lang, query, TYPE_SEARCH, 0)
+    let w = view_text_w(query, TYPE_SEARCH, 0)
     vs.query_caret_x = w
     vs.query_sel_x0 = w
     vs.query_sel_x1 = w

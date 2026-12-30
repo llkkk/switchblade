@@ -124,24 +124,24 @@ priv fn dict_emit_sense(mut vs: LauncherViewState, s: DictSense, y0: f32, clip: 
     let reg = if s.register.len() > 0 { "(${s.register}) " } else { "" }
     // The register label draws in italic but wraps measured upright: narrow the measure by any
     // width the italic adds so the first line still ends inside the spine.
-    let rw: f32 = if reg.len() > 0 { view_text_w_lang(vs.lang, reg, TYPE_TITLE_SM, WEIGHT_ITALIC.to_u64()) } else { 0.0 }
-    let reg_slack: f32 = if reg.len() > 0 { std.num.max(rw - view_text_w_lang(vs.lang, reg, TYPE_TITLE_SM, 0), 0.0) } else { 0.0 }
+    let rw: f32 = if reg.len() > 0 { view_text_w(reg, TYPE_TITLE_SM, WEIGHT_ITALIC.to_u64()) } else { 0.0 }
+    let reg_slack: f32 = if reg.len() > 0 { std.num.max(rw - view_text_w(reg, TYPE_TITLE_SM, 0), 0.0) } else { 0.0 }
     let lines = dict_wrap_lines("$reg${s.definition}", 6, tw - reg_slack, TYPE_TITLE_SM, 0)
     let base0 = y0 + 15.0
     if draw {
         if s.is_subsense {
             dict_text(mut vs, DICT_DEF_X + 2.0, base0, 10.0, clip, "·", size: TYPE_LABEL, weight: 2, ink: Ink.Faint)
         } else if s.num.len() > 0 {
-            dict_text(mut vs, SPINE_X, base0, DICT_NUM_W, clip, s.num, size: TYPE_LABEL, weight: WEIGHT_TABULAR_MEDIUM, align: 2, ink: Ink.Faint)
+            dict_raw_text(mut vs, SPINE_X, base0, DICT_NUM_W, clip, s.num, size: TYPE_LABEL, weight: WEIGHT_TABULAR_MEDIUM, align: 2, ink: Ink.Faint)
         }
         for li: u64 in 0..lines.len() {
             let b = base0 + li.to_f32() * DICT_DEF_LH
             let ln = lines[li]
             if li == 0 && reg.len() > 0 && std.text.starts_with(ln, reg) {
-                dict_text(mut vs, tx, b, rw, clip, std.text.trim(reg), size: TYPE_TITLE_SM, weight: WEIGHT_ITALIC, ink: Ink.Faint)
-                dict_text(mut vs, tx + rw, b, tw - rw + 4.0, clip, ln[reg.len()..ln.len()].clone(), size: TYPE_TITLE_SM, ink: Ink.Title)
+                dict_raw_text(mut vs, tx, b, rw, clip, std.text.trim(reg), size: TYPE_TITLE_SM, weight: WEIGHT_ITALIC, ink: Ink.Faint)
+                dict_raw_text(mut vs, tx + rw, b, tw - rw + 4.0, clip, ln[reg.len()..ln.len()].clone(), size: TYPE_TITLE_SM, ink: Ink.Title)
             } else {
-                dict_text(mut vs, tx, b, tw + 4.0, clip, ln, size: TYPE_TITLE_SM, ink: Ink.Title)
+                dict_raw_text(mut vs, tx, b, tw + 4.0, clip, ln, size: TYPE_TITLE_SM, ink: Ink.Title)
             }
         }
     }
@@ -151,7 +151,7 @@ priv fn dict_emit_sense(mut vs: LauncherViewState, s: DictSense, y0: f32, clip: 
         y = y + 1.0
         if draw {
             for ei: u64 in 0..ex.len() {
-                dict_text(mut vs, tx, y + 13.0 + ei.to_f32() * DICT_EX_LH, tw + 4.0, clip, ex[ei], size: TYPE_LABEL, weight: WEIGHT_SERIF_ITALIC, ink: Ink.Faint)
+                dict_raw_text(mut vs, tx, y + 13.0 + ei.to_f32() * DICT_EX_LH, tw + 4.0, clip, ex[ei], size: TYPE_LABEL, weight: WEIGHT_SERIF_ITALIC, ink: Ink.Faint)
             }
         }
         y = y + ex.len().to_f32() * DICT_EX_LH
@@ -169,8 +169,8 @@ priv fn dict_emit_derivs(mut vs: LauncherViewState, derivs: Vec<DictDeriv>, y0: 
     let y: f32 = y0 + 22.0
     let x: f32 = SPINE_X
     for d in derivs {
-        let lw = view_text_w_lang(vs.lang, d.lemma, TYPE_LABEL, 1)
-        let pw: f32 = if d.pos.len() > 0 { 5.0 + view_text_w_lang(vs.lang, d.pos, TYPE_UI, WEIGHT_ITALIC.to_u64()) } else { 0.0 }
+        let lw = view_text_w(d.lemma, TYPE_LABEL, 1)
+        let pw: f32 = if d.pos.len() > 0 { 5.0 + view_text_w(d.pos, TYPE_UI, WEIGHT_ITALIC.to_u64()) } else { 0.0 }
         if x > SPINE_X && x + sep_w + lw + pw > DICT_RIGHT {
             x = SPINE_X
             y = y + 22.0
@@ -181,9 +181,9 @@ priv fn dict_emit_derivs(mut vs: LauncherViewState, derivs: Vec<DictDeriv>, y0: 
             x = x + sep_w
         }
         if draw {
-            dict_text(mut vs, x, y + 14.0, lw + 4.0, clip, d.lemma, size: TYPE_LABEL, weight: 1, ink: Ink.Text)
+            dict_raw_text(mut vs, x, y + 14.0, lw + 4.0, clip, d.lemma, size: TYPE_LABEL, weight: 1, ink: Ink.Text)
             if d.pos.len() > 0 {
-                dict_text(mut vs, x + lw + 5.0, y + 14.0, pw + 4.0, clip, d.pos, size: TYPE_UI, weight: WEIGHT_ITALIC, ink: Ink.Faint)
+                dict_raw_text(mut vs, x + lw + 5.0, y + 14.0, pw + 4.0, clip, d.pos, size: TYPE_UI, weight: WEIGHT_ITALIC, ink: Ink.Faint)
             }
         }
         x = x + lw + pw
@@ -203,11 +203,11 @@ priv fn dict_emit_definitions_tab(mut vs: LauncherViewState, e: DictEntry, scrol
             y = y + 14.0
         }
         if draw {
-            let pw = view_text_w_lang(vs.lang, g.pos, TYPE_LABEL, WEIGHT_ITALIC_MEDIUM.to_u64())
-            dict_text(mut vs, SPINE_X, y + 13.0, pw + 4.0, clip, g.pos, size: TYPE_LABEL, weight: WEIGHT_ITALIC_MEDIUM, ink: Ink.AccentSoft)
+            let pw = view_text_w(g.pos, TYPE_LABEL, WEIGHT_ITALIC_MEDIUM.to_u64())
+            dict_raw_text(mut vs, SPINE_X, y + 13.0, pw + 4.0, clip, g.pos, size: TYPE_LABEL, weight: WEIGHT_ITALIC_MEDIUM, ink: Ink.AccentSoft)
             if g.inflection.len() > 0 {
                 let ix = SPINE_X + pw + 8.0
-                dict_text(mut vs, ix, y + 13.0, DICT_RIGHT - ix, clip, g.inflection, size: TYPE_UI, weight: WEIGHT_ITALIC, ink: Ink.Faint)
+                dict_raw_text(mut vs, ix, y + 13.0, DICT_RIGHT - ix, clip, g.inflection, size: TYPE_UI, weight: WEIGHT_ITALIC, ink: Ink.Faint)
             }
         }
         y = y + 22.0
@@ -302,7 +302,7 @@ priv fn dict_emit_thes_pill(mut vs: LauncherViewState, hit: DictPillHit, is_sel:
     }
     let ink = if is_sel { Ink.Title } else if hit.is_ant { Ink.Danger } else if hit.is_core || hov { Ink.Title } else { Ink.Text }
     let weight: u8 = if hit.is_core { 2 } else { 1 }
-    view_ink_text(mut vs, r, clip, hit.word, TYPE_BODY, weight, 1, ink, if is_sel || hov { State.Selected } else { State.Rest })
+    view_raw_ink_text(mut vs, r, clip, hit.word, TYPE_BODY, weight, 1, ink, if is_sel || hov { State.Selected } else { State.Rest })
 }
 
 /// Notes of `kind` from `y0`: a micro heading and wrapped body indented past a 2 pt accent bar on the
@@ -318,7 +318,7 @@ priv fn dict_emit_notes(mut vs: LauncherViewState, notes: Vec<DictNote>, kind: s
             view_fill(mut vs, ui.Rect { x: SPINE_X, y: y + 1.0, w: 2.0, h: h - 2.0 }, clip, 1.0, view_glass_themed(vs.th, GlassTone.AccentRim))
             dict_text(mut vs, DICT_NOTE_X, y + 10.0, DICT_PROSE_W, clip, std.text.upper(n.heading), size: TYPE_MICRO, weight: 2, ink: Ink.Faint)
             for li: u64 in 0..lines.len() {
-                dict_text(mut vs, DICT_NOTE_X, y + 33.0 + li.to_f32() * 19.0, DICT_PROSE_W, clip, lines[li], size: TYPE_LABEL, ink: Ink.Text)
+                dict_raw_text(mut vs, DICT_NOTE_X, y + 33.0 + li.to_f32() * 19.0, DICT_PROSE_W, clip, lines[li], size: TYPE_LABEL, ink: Ink.Text)
             }
         }
         y = y + h
@@ -341,13 +341,13 @@ priv fn dict_emit_thesaurus_tab(mut vs: LauncherViewState, st: DictState, scroll
             let g = e.thes_groups[gi]
             let gl = lay.groups[gi]
             let hdr = if g.pos.len() > 0 { g.pos.clone() } else { "synonyms" }
-            let hw = view_text_w_lang(vs.lang, hdr, TYPE_LABEL, WEIGHT_ITALIC_MEDIUM.to_u64())
-            dict_text(mut vs, SPINE_X, gl.head_y + 13.0, hw + 4.0, clip, hdr, size: TYPE_LABEL, weight: WEIGHT_ITALIC_MEDIUM, ink: Ink.AccentSoft)
+            let hw = view_text_w(hdr, TYPE_LABEL, WEIGHT_ITALIC_MEDIUM.to_u64())
+            dict_raw_text(mut vs, SPINE_X, gl.head_y + 13.0, hw + 4.0, clip, hdr, size: TYPE_LABEL, weight: WEIGHT_ITALIC_MEDIUM, ink: Ink.AccentSoft)
             if numbered && g.num.len() > 0 {
                 dict_text(mut vs, SPINE_X + hw + 8.0, gl.head_y + 13.0, 120.0, clip, "sense ${g.num}", size: TYPE_UI, ink: Ink.Faint)
             }
             if g.example.len() > 0 {
-                dict_text(mut vs, SPINE_X, gl.example_y + 13.0, DICT_RIGHT - SPINE_X, clip, "“${g.example}”", size: TYPE_LABEL, weight: WEIGHT_SERIF_ITALIC, ink: Ink.Faint)
+                dict_raw_text(mut vs, SPINE_X, gl.example_y + 13.0, DICT_RIGHT - SPINE_X, clip, "“${g.example}”", size: TYPE_LABEL, weight: WEIGHT_SERIF_ITALIC, ink: Ink.Faint)
             }
             if g.ants.len() > 0 {
                 dict_text(mut vs, SPINE_X, gl.ant_y + 11.0, 120.0, clip, "ANTONYMS", size: TYPE_MICRO, weight: 2, ink: Ink.Faint)
@@ -371,7 +371,7 @@ priv fn dict_emit_lineage(mut vs: LauncherViewState, roots: Vec<DictRoot>, y0: f
     if !draw { return bottom }
     let lang_w: f32 = 0.0
     for rt in roots {
-        lang_w = std.num.max(lang_w, view_text_w_lang(vs.lang, rt.lang, TYPE_UI, 0))
+        lang_w = std.num.max(lang_w, view_text_w(rt.lang, TYPE_UI, 0))
     }
     let lang_x: f32 = SPINE_X + 20.0
     let form_x: f32 = if lang_w > 0.0 { snap_half_pt(lang_x + lang_w + 12.0) } else { lang_x }
@@ -386,14 +386,14 @@ priv fn dict_emit_lineage(mut vs: LauncherViewState, roots: Vec<DictRoot>, y0: f
         let dot_ink = if i == 0 { Ink.AccentSoft } else { Ink.Faint }
         view_emit_icon(mut vs, ui.Rect { x: dot_cx - 3.0, y: cy - 3.0, w: 6.0, h: 6.0 }, clip, "circle.fill", ICON_SF_SYMBOL, 1, 6.0, IconTint.Role { ink: dot_ink, state: State.Rest })
         if rt.lang.len() > 0 {
-            dict_text(mut vs, lang_x, base, lang_w + 4.0, clip, rt.lang, size: TYPE_UI, ink: Ink.Faint)
+            dict_raw_text(mut vs, lang_x, base, lang_w + 4.0, clip, rt.lang, size: TYPE_UI, ink: Ink.Faint)
         }
-        let fw = view_text_w_lang(vs.lang, rt.form, TYPE_LABEL, WEIGHT_SERIF_BOLD.to_u64())
-        dict_text(mut vs, form_x, base, fw + 4.0, clip, rt.form, size: TYPE_LABEL, weight: WEIGHT_SERIF_BOLD, ink: Ink.Title)
+        let fw = view_text_w(rt.form, TYPE_LABEL, WEIGHT_SERIF_BOLD.to_u64())
+        dict_raw_text(mut vs, form_x, base, fw + 4.0, clip, rt.form, size: TYPE_LABEL, weight: WEIGHT_SERIF_BOLD, ink: Ink.Title)
         let gl = dict_strip_outer_quotes(rt.gloss)
         if gl.len() > 0 {
             let gx = snap_half_pt(form_x + fw + 10.0)
-            dict_text(mut vs, gx, base, DICT_RIGHT - gx, clip, "‘$gl’", size: TYPE_LABEL, weight: WEIGHT_ITALIC, ink: Ink.Quiet)
+            dict_raw_text(mut vs, gx, base, DICT_RIGHT - gx, clip, "‘$gl’", size: TYPE_LABEL, weight: WEIGHT_ITALIC, ink: Ink.Quiet)
         }
     }
     bottom
@@ -412,7 +412,7 @@ priv fn dict_emit_etymology_tab(mut vs: LauncherViewState, e: DictEntry, scroll_
         dict_text(mut vs, SPINE_X, y + 11.0, ow + 4.0, clip, "ORIGIN", size: TYPE_MICRO, weight: 2, ink: Ink.AccentSoft)
         if e.etym_era.len() > 0 {
             let ex = SPINE_X + ow
-            dict_text(mut vs, ex, y + 11.0, DICT_RIGHT - ex, clip, "  ·  ${e.etym_era}", size: TYPE_MICRO, weight: 1, ink: Ink.Faint)
+            dict_raw_text(mut vs, ex, y + 11.0, DICT_RIGHT - ex, clip, "  ·  ${e.etym_era}", size: TYPE_MICRO, weight: 1, ink: Ink.Faint)
         }
     }
     y = y + 24.0
@@ -422,7 +422,7 @@ priv fn dict_emit_etymology_tab(mut vs: LauncherViewState, e: DictEntry, scroll_
     let lines = dict_wrap_lines(dict_etym_body(e.etym_era, e.etym_text), 16, DICT_PROSE_W, TYPE_ROW, WEIGHT_SERIF.to_u64())
     if draw {
         for li: u64 in 0..lines.len() {
-            dict_text(mut vs, SPINE_X, y + 16.0 + li.to_f32() * DICT_PROSE_LH, DICT_PROSE_W + 4.0, clip, lines[li], size: TYPE_ROW, weight: WEIGHT_SERIF, ink: Ink.Text)
+            dict_raw_text(mut vs, SPINE_X, y + 16.0 + li.to_f32() * DICT_PROSE_LH, DICT_PROSE_W + 4.0, clip, lines[li], size: TYPE_ROW, weight: WEIGHT_SERIF, ink: Ink.Text)
         }
     }
     y = y + lines.len().to_f32() * DICT_PROSE_LH
@@ -520,6 +520,6 @@ priv fn dict_emit_suggestions(mut vs: LauncherViewState, e: DictEntry, clip: ui.
     for h in dict_layout_suggestions(e) {
         let hov = view_track_hover(mut vs, h.rect)
         view_fill(mut vs, h.rect, clip, h.rect.h * 0.5, view_glass_themed(vs.th, if hov { GlassTone.ControlLit } else { GlassTone.ChipActive }))
-        view_ink_text(mut vs, h.rect, clip, h.word, TYPE_LABEL, 1, 1, if hov { Ink.Title } else { Ink.Text }, if hov { State.Selected } else { State.Rest })
+        view_raw_ink_text(mut vs, h.rect, clip, h.word, TYPE_LABEL, 1, 1, if hov { Ink.Title } else { Ink.Text }, if hov { State.Selected } else { State.Rest })
     }
 }

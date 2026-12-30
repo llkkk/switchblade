@@ -173,13 +173,13 @@ priv fn plugin_emit_list_row(
     let text_w = std.num.max(40.0, right_x - ROW_TEXT_X - acc_w - gap - 8.0)
     let cy = ry + ROW_H * 0.5
     if it.subtitle.len() > 0 {
-        view_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: ry + 2.5, w: text_w, h: 18.0 }, clip, it.title, TYPE_LABEL, 1, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
-        view_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: ry + 17.5, w: text_w, h: 15.0 }, clip, it.subtitle, TYPE_CHIP, 0, 0, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
+        view_raw_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: ry + 2.5, w: text_w, h: 18.0 }, clip, it.title, TYPE_LABEL, 1, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
+        view_raw_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: ry + 17.5, w: text_w, h: 15.0 }, clip, it.subtitle, TYPE_CHIP, 0, 0, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
     } else {
-        view_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: cy - 10.0, w: text_w, h: 20.0 }, clip, it.title, TYPE_ROW, 0, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
+        view_raw_ink_text(mut vs, ui.Rect { x: ROW_TEXT_X, y: cy - 10.0, w: text_w, h: 20.0 }, clip, it.title, TYPE_ROW, 0, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
     }
     if acc_w > 0.0 {
-        view_ink_text(mut vs, ui.Rect { x: right_x - acc_w - 8.0, y: cy - 9.0, w: acc_w, h: 18.0 }, clip, it.accessory, TYPE_CHIP, 0, 2, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
+        view_raw_ink_text(mut vs, ui.Rect { x: right_x - acc_w - 8.0, y: cy - 9.0, w: acc_w, h: 18.0 }, clip, it.accessory, TYPE_CHIP, 0, 2, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
     }
 }
 
@@ -197,7 +197,7 @@ priv fn plugin_emit_md_lines(mut vs: LauncherViewState, rect: ui.Rect, lines: Ve
                 else { line.clone() }
             let ink = if is_heading { Ink.Title } else { Ink.Text }
             let wt: u8 = if is_heading { 1 } else { 0 }
-            view_ink_text(mut vs, ui.Rect { x: rect.x, y, w: rect.w, h: PLUGIN_DETAIL_LINE_H }, clip, shown, TYPE_UI, wt, 0, ink, State.Rest)
+            view_raw_ink_text(mut vs, ui.Rect { x: rect.x, y, w: rect.w, h: PLUGIN_DETAIL_LINE_H }, clip, shown, TYPE_UI, wt, 0, ink, State.Rest)
         }
         y = y + PLUGIN_DETAIL_LINE_H
     }
@@ -214,9 +214,9 @@ priv fn plugin_emit_split_detail(mut vs: LauncherViewState, it: plugin.ListItem,
     view_fill(mut vs, card, full_clip, RADIUS_PILL, view_glass_themed(vs.th, GlassTone.Card))
     let lx = card.x + 14.0
     let w = card.w - 28.0
-    view_ink_text(mut vs, ui.Rect { x: lx, y: card.y + 14.0, w, h: 22.0 }, full_clip, it.title, TYPE_HEADLINE, 2, 0, Ink.Title, State.Selected)
+    view_raw_ink_text(mut vs, ui.Rect { x: lx, y: card.y + 14.0, w, h: 22.0 }, full_clip, it.title, TYPE_HEADLINE, 2, 0, Ink.Title, State.Selected)
     let body_y = if it.subtitle.len() > 0 {
-        view_ink_text(mut vs, ui.Rect { x: lx, y: card.y + 38.0, w, h: 17.0 }, full_clip, it.subtitle, TYPE_CHIP, 0, 0, Ink.Quiet, State.Rest)
+        view_raw_ink_text(mut vs, ui.Rect { x: lx, y: card.y + 38.0, w, h: 17.0 }, full_clip, it.subtitle, TYPE_CHIP, 0, 0, Ink.Quiet, State.Rest)
         card.y + 62.0
     } else {
         card.y + 44.0
@@ -319,10 +319,10 @@ priv fn plugin_render_grid(
             let icon_r = ui.Rect { x: r.x + (r.w - 28.0) * 0.5, y: r.y + 10.0, w: 28.0, h: 28.0 }
             view_emit_ext_icon(mut vs, icon_r, grid_clip, "", plugin_pick_symbol(it.icon, ps.symbol), plugin_pick_tint(it.tint, ps.tint), ExtIconOptions { selected: is_sel })
             if it.title.len() > 0 {
-                view_ink_text(mut vs, ui.Rect { x: r.x + 6.0, y: r.y + 42.0, w: r.w - 12.0, h: 16.0 }, grid_clip, it.title, TYPE_CHIP, 1, 1, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
+                view_raw_ink_text(mut vs, ui.Rect { x: r.x + 6.0, y: r.y + 42.0, w: r.w - 12.0, h: 16.0 }, grid_clip, it.title, TYPE_CHIP, 1, 1, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
             }
             if it.subtitle.len() > 0 {
-                view_ink_text(mut vs, ui.Rect { x: r.x + 6.0, y: r.y + 58.0, w: r.w - 12.0, h: 14.0 }, grid_clip, it.subtitle, TYPE_MICRO, 0, 1, Ink.Faint, State.Rest)
+                view_raw_ink_text(mut vs, ui.Rect { x: r.x + 6.0, y: r.y + 58.0, w: r.w - 12.0, h: 14.0 }, grid_clip, it.subtitle, TYPE_MICRO, 0, 1, Ink.Faint, State.Rest)
             }
         }
         view_emit_list_scrollbar(mut vs, vp, PANEL_W - SCROLLBAR_X_INSET, scroll_y, vs.sb_alpha, full_clip)
@@ -361,7 +361,7 @@ priv fn plugin_render_detail(mut vs: LauncherViewState, ps: PluginState, dv: plu
         for row in dv.metadata {
             if y + 32.0 > LIST_BOTTOM { break () }
             view_ink_text(mut vs, ui.Rect { x: mx, y, w: PLUGIN_META_W, h: 13.0 }, full_clip, row.label, TYPE_MICRO, 1, 0, Ink.Faint, State.Rest)
-            view_ink_text(mut vs, ui.Rect { x: mx, y: y + 14.0, w: PLUGIN_META_W, h: 16.0 }, full_clip, row.value, TYPE_UI, 0, 0, Ink.Text, State.Rest)
+            view_raw_ink_text(mut vs, ui.Rect { x: mx, y: y + 14.0, w: PLUGIN_META_W, h: 16.0 }, full_clip, row.value, TYPE_UI, 0, 0, Ink.Text, State.Rest)
             y = y + 34.0
         }
     }
@@ -408,7 +408,11 @@ priv fn plugin_render_form(mut vs: LauncherViewState, ps: PluginState, fv: plugi
         let fill = view_glass_themed(vs.th, if focused { GlassTone.CardActive } else { GlassTone.Control })
         let rim = view_glass_themed(vs.th, if focused { GlassTone.AccentRim } else { GlassTone.ControlRim })
         view_box(mut vs, box_r, form_clip, RADIUS_PILL, RULE_W, fill, rim)
-        view_ink_text(mut vs, ui.Rect { x: box_r.x + 10.0, y: box_r.y + 7.0, w: box_r.w - 20.0, h: 18.0 }, form_clip, display, TYPE_UI, 0, 0, if is_ph { Ink.Faint } else { Ink.Title }, State.Rest)
+        if is_ph {
+            view_ink_text(mut vs, ui.Rect { x: box_r.x + 10.0, y: box_r.y + 7.0, w: box_r.w - 20.0, h: 18.0 }, form_clip, display, TYPE_UI, 0, 0, Ink.Faint, State.Rest)
+        } else {
+            view_raw_ink_text(mut vs, ui.Rect { x: box_r.x + 10.0, y: box_r.y + 7.0, w: box_r.w - 20.0, h: 18.0 }, form_clip, display, TYPE_UI, 0, 0, Ink.Title, State.Rest)
+        }
         if err.len() > 0 {
             view_ink_text(mut vs, ui.Rect { x: box_r.x + 4.0, y: box_r.bottom() + 2.0, w: box_r.w - 8.0, h: 14.0 }, form_clip, err, TYPE_MICRO, 0, 0, Ink.Danger, State.Rest)
         }

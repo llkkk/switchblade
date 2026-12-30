@@ -207,7 +207,7 @@ priv fn storage_row(mut vs: LauncherViewState, item: StoragePart, index: u64, ro
         view_fill(mut vs, ui.Rect.new(r.x, cy - 4.0, 8.0, 8.0), clip, 4.0, storage_color(index, vs.th.mode == Theme.Light))
     }
     let state = if sel { State.Selected } else { State.Rest }
-    view_text(mut vs, ui.Rect.new(r.x + 19.0, cy - 10.0, r.w - 132.0, 20.0), clip, item.name, size: TYPE_ROW, weight: 1, ink: if sel { Ink.Title } else { Ink.Text }, state: state)
+    view_raw_text(mut vs, ui.Rect.new(r.x + 19.0, cy - 10.0, r.w - 132.0, 20.0), clip, item.name, TextOptions { size: TYPE_ROW, weight: 1, ink: if sel { Ink.Title } else { Ink.Text }, state: state })
     storage_number_measured(mut vs, ui.Rect.new(r.right() - 103.0, cy - 10.0, 86.0, 20.0), clip, roll, .Row, metrics, size: TYPE_LABEL, weight: ui.FACE_TABULAR_MONO, align: 2, ink: Ink.Quiet, state: state)
     if item.folder {
         view_emit_icon(mut vs, ui.Rect.new(r.right() - 10.0, cy - 7.0, 12.0, 14.0), clip, "chevron.right", ICON_SF_SYMBOL, 1, 9.5, IconTint.Role { ink: Ink.Faint, state })

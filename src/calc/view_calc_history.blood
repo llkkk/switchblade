@@ -24,11 +24,11 @@ priv fn calc_history_emit_answer_title(
     is_sel: bool,
     clip: ui.Rect,
 ) needs { TextMeasure } {
-    let lay = answer_layout_parts(from, view_text_w_lang(vs.lang, title, TYPE_ROW, 1), "", AnswerWidget.None, x, right)
+    let lay = answer_layout_parts(from, view_text_w(title, TYPE_ROW, 1), "", AnswerWidget.None, x, right)
     let st = if is_sel { State.Selected } else { State.Rest }
     let line = ui.Rect { x, y: ry + 7.5, w: lay.from_w, h: 21.0 }
     if from.len() > 0 {
-        view_ink_text(mut vs, line, clip, from, TYPE_ROW, 0, 0, Ink.Quiet, st)
+        view_raw_ink_text(mut vs, line, clip, from, TYPE_ROW, 0, 0, Ink.Quiet, st)
         view_emit_icon(
             mut vs, line.offset(lay.op_x - x, 4.5).with_w(ANSWER_OP_W).with_h(ANSWER_OP_W),
             clip, if calc { "equal" } else { "arrow.right" }, ICON_SF_SYMBOL, 1, 10.5,
@@ -36,7 +36,7 @@ priv fn calc_history_emit_answer_title(
         )
     }
     let value_r = line.offset(lay.value_x - x, 0.0).with_w(lay.value_w)
-    view_ink_text(mut vs, value_r, clip, title, TYPE_ROW, 1, 0, Ink.Title, st)
+    view_raw_ink_text(mut vs, value_r, clip, title, TYPE_ROW, 1, 0, Ink.Title, st)
 }
 
 /// Draw one history row: the icon tile, the shared answer title (expr -> result), and a

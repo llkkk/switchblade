@@ -46,7 +46,7 @@ priv fn view_emit_hyperkey_row(mut vs: LauncherViewState, glass: GlassConfig, cf
     if row.cycles() || cancel {
         let right = PANEL_W - SPINE_X
         let val_ink = if is_sel { Ink.Title } else { Ink.Quiet }
-        view_text(mut vs, ui.Rect { x: right - 300.0, y: cy - 10.0, w: 300.0, h: 20.0 }, clip, hyperkey_display_value(row, cfg, platform, status), size: TYPE_LABEL, align: 2, ink: val_ink, state: if is_sel { State.Selected } else { State.Rest })
+        view_raw_text(mut vs, ui.Rect { x: right - 300.0, y: cy - 10.0, w: 300.0, h: 20.0 }, clip, hyperkey_display_value(row, cfg, platform, status), TextOptions { size: TYPE_LABEL, align: 2, ink: val_ink, state: if is_sel { State.Selected } else { State.Rest } })
     } else {
         view_emit_widget_switch(mut vs, cy, if row == HyperkeyRow.Enabled { cfg.enabled } else { cfg.shift }, clip)
     }

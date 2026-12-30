@@ -334,8 +334,8 @@ priv fn onb_emit_try(mut vs: LauncherViewState, onb: OnboardingState, clip: ui.R
     let tw = fr.right() - 14.0 - tx
     let field_clip = ui.Rect { x: tx - 2.0, y: fr.y, w: tw + 4.0, h: fr.h }
     if onb.query.len() > 0 {
-        let qw = view_text_w_lang(vs.lang, onb.query, TYPE_HERO, 0)
-        view_text(mut vs, ui.Rect { x: tx, y: fr.y + 9.0, w: qw + 8.0, h: 22.0 }, field_clip, onb.query, size: TYPE_HERO, ink: Ink.Title, state: State.Selected)
+        let qw = view_text_w(onb.query, TYPE_HERO, 0)
+        view_raw_text(mut vs, ui.Rect { x: tx, y: fr.y + 9.0, w: qw + 8.0, h: 22.0 }, field_clip, onb.query, TextOptions { size: TYPE_HERO, ink: Ink.Title, state: State.Selected })
         view_fill(mut vs, ui.Rect { x: std.num.min(tx + qw + 1.5, fr.right() - 14.0), y: fr.y + 10.0, w: 1.5, h: 20.0 }, field_clip, 0.75, view_glass_themed(vs.th, GlassTone.Caret))
     } else {
         view_text(mut vs, ui.Rect { x: tx, y: fr.y + 9.0, w: tw, h: 22.0 }, field_clip, "Type anything…", size: TYPE_HERO, ink: Ink.Faint)
@@ -348,7 +348,7 @@ priv fn onb_emit_try(mut vs: LauncherViewState, onb: OnboardingState, clip: ui.R
         let hov = view_track_hover(mut vs, r)
         let tone = if active { GlassTone.ChipActive } else if hov { GlassTone.Control } else { GlassTone.Tile }
         onb_round(mut vs, r, clip, 0.0, view_glass_themed(vs.th, tone), ui.Color.clear())
-        view_text(mut vs, r.offset(0.0, (r.h - 18.0) * 0.5).with_h(18.0), clip, onb_sample(i), size: TYPE_UI, weight: 1, align: 1, ink: if active { Ink.Title } else if hov { Ink.Text } else { Ink.Quiet }, state: if active { State.Selected } else { State.Rest })
+        view_raw_text(mut vs, r.offset(0.0, (r.h - 18.0) * 0.5).with_h(18.0), clip, onb_sample(i), TextOptions { size: TYPE_UI, weight: 1, align: 1, ink: if active { Ink.Title } else if hov { Ink.Text } else { Ink.Quiet }, state: if active { State.Selected } else { State.Rest } })
     }
     view_rule(mut vs, ui.Rect { x: ONB_COL_X, y: ONB_RULE_Y, w: ONB_COL_W, h: RULE_W }, clip, view_glass_themed(vs.th, GlassTone.Hairline))
     let a = onb.answer
@@ -364,10 +364,10 @@ priv fn onb_emit_try(mut vs: LauncherViewState, onb: OnboardingState, clip: ui.R
         for i: u64 in 0..a.emoji.len() {
             view_emit_icon(mut vs, ui.Rect { x: ONB_COL_X + i.to_f32() * 40.0, y: 328.0, w: 30.0, h: 30.0 }, clip, a.emoji[i], ICON_EMOJI, 0, 27.0, IconTint.Native)
         }
-        dict_text(mut vs, ONB_COL_X, 378.0, ONB_COL_W, clip, onb_fit_segments(i18n_tr(vs.lang, a.detail), TYPE_UI, ONB_COL_W), size: TYPE_UI, ink: Ink.Faint)
+        dict_raw_text(mut vs, ONB_COL_X, 378.0, ONB_COL_W, clip, onb_fit_segments(a.detail, TYPE_UI, ONB_COL_W), size: TYPE_UI, ink: Ink.Faint)
     } else {
-        dict_text(mut vs, ONB_COL_X, 350.0, ONB_COL_W, clip, a.title, size: ONB_HEAD_SIZE, weight: 2, ink: Ink.Title, state: State.Selected)
-        dict_text(mut vs, ONB_COL_X, 374.0, ONB_COL_W, clip, onb_fit_segments(i18n_tr(vs.lang, a.detail), TYPE_UI, ONB_COL_W), size: TYPE_UI, ink: Ink.Faint)
+        dict_raw_text(mut vs, ONB_COL_X, 350.0, ONB_COL_W, clip, a.title, size: ONB_HEAD_SIZE, weight: 2, ink: Ink.Title, state: State.Selected)
+        dict_raw_text(mut vs, ONB_COL_X, 374.0, ONB_COL_W, clip, onb_fit_segments(a.detail, TYPE_UI, ONB_COL_W), size: TYPE_UI, ink: Ink.Faint)
     }
 }
 

@@ -33,8 +33,8 @@ priv fn menu_items_emit_row(mut vs: LauncherViewState, item: MenuItem, app_path:
     let tink = if is_dis { Ink.Faint } else if is_sel { Ink.Title } else { Ink.Text }
     let tst = if is_dis { State.Disabled } else if is_sel { State.Selected } else { State.Rest }
     let title_r = ui.Rect { x: ROW_TEXT_X, y: ry + 2.5, w: text_w, h: 18.0 }
-    view_ink_text(mut vs, title_r, clip, item.title, TYPE_LABEL, 0, 0, tink, tst)
-    view_ink_text(mut vs, title_r.offset(0.0, 16.0).with_h(15.0), clip, item.path, TYPE_CHIP, 0, 0, if is_sel { Ink.Quiet } else { Ink.Faint }, if is_dis { State.Disabled } else { State.Rest })
+    view_raw_ink_text(mut vs, title_r, clip, item.title, TYPE_LABEL, 0, 0, tink, tst)
+    view_raw_ink_text(mut vs, title_r.offset(0.0, 16.0).with_h(15.0), clip, item.path, TYPE_CHIP, 0, 0, if is_sel { Ink.Quiet } else { Ink.Faint }, if is_dis { State.Disabled } else { State.Rest })
 }
 
 priv fn menu_items_empty_message(m: MenuItemsState, query: str, platform: Platform) -> str {

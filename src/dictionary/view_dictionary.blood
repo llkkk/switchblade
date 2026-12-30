@@ -34,6 +34,12 @@ priv fn dict_text(mut vs: LauncherViewState, x: f32, baseline: f32, w: f32, clip
     view_text(mut vs, dict_base_rect(x, baseline, w, options.size, options.weight), clip, txt, options)
 }
 
+/// Raw variant for headwords, syllables, pronunciations, definitions, examples and other dictionary
+/// content, which must render exactly as supplied.
+priv fn dict_raw_text(mut vs: LauncherViewState, x: f32, baseline: f32, w: f32, clip: ui.Rect, txt: str, options: TextOptions) {
+    view_raw_text(mut vs, dict_base_rect(x, baseline, w, options.size, options.weight), clip, txt, options)
+}
+
 priv fn dict_tab_label_w(idx: u64) -> f32 needs { TextMeasure } {
     view_text_w(dict_tab_label(dict_tab_from_idx(idx)), TYPE_LABEL, 1)
 }
@@ -89,26 +95,26 @@ priv fn hit_test_dict_back_pill(px: f32, py: f32, has_hist: bool) -> bool {
 priv fn dict_emit_hero(mut vs: LauncherViewState, st: DictState, clip: ui.Rect) needs { TextMeasure } {
     let e = st.entry
     let hw = if e.headword.len() > 0 { e.headword.clone() } else if st.query.len() > 0 { st.query.clone() } else { "Dictionary" }
-    let hw_w = view_text_w_lang(vs.lang, hw, DICT_HEAD_SIZE, WEIGHT_SERIF_BOLD.to_u64())
-    dict_text(mut vs, SPINE_X, DICT_HERO_BASE, hw_w + 6.0, clip, hw, size: DICT_HEAD_SIZE, weight: WEIGHT_SERIF_BOLD, ink: Ink.Title, state: State.Selected)
+    let hw_w = view_text_w(hw, DICT_HEAD_SIZE, WEIGHT_SERIF_BOLD.to_u64())
+    dict_raw_text(mut vs, SPINE_X, DICT_HERO_BASE, hw_w + 6.0, clip, hw, size: DICT_HEAD_SIZE, weight: WEIGHT_SERIF_BOLD, ink: Ink.Title, state: State.Selected)
     let x: f32 = snap_half_pt(SPINE_X + hw_w + 12.0)
     if e.syllables.len() > 0 && e.syllables != hw {
-        let sw = view_text_w_lang(vs.lang, e.syllables, TYPE_LABEL, 0)
-        dict_text(mut vs, x, DICT_HERO_BASE, sw + 4.0, clip, e.syllables, size: TYPE_LABEL, ink: Ink.Faint)
+        let sw = view_text_w(e.syllables, TYPE_LABEL, 0)
+        dict_raw_text(mut vs, x, DICT_HERO_BASE, sw + 4.0, clip, e.syllables, size: TYPE_LABEL, ink: Ink.Faint)
         x = snap_half_pt(x + sw + 10.0)
     }
     if e.pronunciation.len() > 0 {
         let pr = "/${e.pronunciation}/"
-        let pw = view_text_w_lang(vs.lang, pr, TYPE_LABEL, 0)
-        dict_text(mut vs, x, DICT_HERO_BASE, pw + 4.0, clip, pr, size: TYPE_LABEL, ink: Ink.AccentSoft)
+        let pw = view_text_w(pr, TYPE_LABEL, 0)
+        dict_raw_text(mut vs, x, DICT_HERO_BASE, pw + 4.0, clip, pr, size: TYPE_LABEL, ink: Ink.AccentSoft)
         x = x + pw
     }
     let pos = dict_pos_summary(e)
     if pos.len() > 0 {
-        let pw = view_text_w_lang(vs.lang, pos, TYPE_UI, WEIGHT_ITALIC.to_u64())
+        let pw = view_text_w(pos, TYPE_UI, WEIGHT_ITALIC.to_u64())
         let px = snap_half_pt(DICT_RIGHT - pw - 2.0)
         if px >= x + 16.0 {
-            dict_text(mut vs, px, DICT_HERO_BASE, pw + 2.0, clip, pos, size: TYPE_UI, weight: WEIGHT_ITALIC, align: 2, ink: Ink.Quiet)
+            dict_raw_text(mut vs, px, DICT_HERO_BASE, pw + 2.0, clip, pos, size: TYPE_UI, weight: WEIGHT_ITALIC, align: 2, ink: Ink.Quiet)
         }
     }
     dict_emit_tabs(mut vs, st, hw, clip)
@@ -141,7 +147,7 @@ priv fn dict_emit_tabs(mut vs: LauncherViewState, st: DictState, hw: str, clip: 
     if st.history.len() > 0 {
         let prev = st.history[st.history.len() - 1].clone()
         let bx = tabs_r + 24.0
-        dict_text(mut vs, bx, DICT_TAB_BASE, DICT_RIGHT - bx, clip, "$prev  ›  $hw", size: TYPE_UI, align: 2, ink: Ink.Faint)
+        dict_raw_text(mut vs, bx, DICT_TAB_BASE, DICT_RIGHT - bx, clip, "$prev  ›  $hw", size: TYPE_UI, align: 2, ink: Ink.Faint)
     }
 }
 

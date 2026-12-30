@@ -77,15 +77,19 @@ priv fn view_emit_snip_preview(mut vs: LauncherViewState, s: Snippet, ctx: Snipp
     let ly: f32 = card.y + 12.0
     for ln in lines {
         if ln.len() > 0 {
-            view_ink_text(mut vs, ui.Rect { x: card.x + 12.0, y: ly, w: card.w - 24.0, h: 18.0 }, card, ln, TYPE_UI, 0, 0, Ink.Text, State.Rest)
+            view_raw_ink_text(mut vs, ui.Rect { x: card.x + 12.0, y: ly, w: card.w - 24.0, h: 18.0 }, card, ln, TYPE_UI, 0, 0, Ink.Text, State.Rest)
         }
         ly = ly + 18.0
     }
     view_emit_split_more_lines(mut vs, card, text, lines.len(), SNIP_PREVIEW_LINES, SNIP_PREVIEW_COLS)
     let meta_y = card.y + card.h + 14.0
     let chars = std.text.char_count(text)
-    vm_emit_clip_meta_row(mut vs, meta_y, "Keyword", if s.keyword.len() > 0 { s.keyword } else { "None" }, full_clip)
-    vm_emit_clip_meta_row(mut vs, meta_y + 20.0, "Tokens", snip_tokens_label(s.content), full_clip)
+    vm_emit_clip_meta_row_raw(mut vs, meta_y, "Keyword", if s.keyword.len() > 0 { s.keyword } else { i18n_tr(vs.lang, "None") }, full_clip)
+    if snippet_tokens(s.content).len() == 0 {
+        vm_emit_clip_meta_row(mut vs, meta_y + 20.0, "Tokens", "Plain text", full_clip)
+    } else {
+        vm_emit_clip_meta_row_raw(mut vs, meta_y + 20.0, "Tokens", snip_tokens_label(s.content), full_clip)
+    }
     vm_emit_clip_meta_row(mut vs, meta_y + 40.0, "Length", if chars == 1 { "1 char" } else { "$chars chars" }, full_clip)
 }
 

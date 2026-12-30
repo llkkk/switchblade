@@ -25,6 +25,10 @@ test "exact copy and dynamic patterns translate UI status lines" {
     assert i18n_tr(UiLang.Zh, "Switchblade Settings › Clipboard") == "Switchblade 设置 › 剪贴板"
     assert i18n_tr(UiLang.Zh, "Define \"clip\"") == "查询“clip”的释义"
     assert i18n_tr(UiLang.Zh, "Search Google for \"clip\"") == "使用 Google 搜索“clip”"
+    assert i18n_tr(UiLang.Zh, "Search GitHub for \"剪贴板\"") == "使用 GitHub 搜索“剪贴板”"
+    assert i18n_tr(UiLang.Zh, "AirPods Pro + 2 connected") == "AirPods Pro + 2 台已连接"
+    assert i18n_tr(UiLang.Zh, "Sony WH-1000XM5 + 4 connected") == "Sony WH-1000XM5 + 4 台已连接"
+    assert i18n_tr(UiLang.Zh, "AirPods Pro · 82%") == "AirPods Pro · 82%"
     assert i18n_tr(UiLang.Zh, "45s ago") == "45 秒前"
     assert i18n_tr(UiLang.Zh, "2 of 13 on") == "已启用 2 / 13"
     assert i18n_tr(UiLang.Zh, "4 apps skipped while recording") == "录制时已跳过 4 个应用"
@@ -32,7 +36,24 @@ test "exact copy and dynamic patterns translate UI status lines" {
     assert i18n_tr(UiLang.Zh, "L 82%") == "左 82%"
     assert i18n_tr(UiLang.Zh, "Case 65%") == "充电盒 65%"
     assert i18n_tr(UiLang.En, "Actions") == "Actions"
+    assert i18n_tr(UiLang.En, "AirPods Pro + 2 connected") == "AirPods Pro + 2 connected"
+    assert i18n_tr(UiLang.En, "Search GitHub for \"剪贴板\"") == "Search GitHub for \"剪贴板\""
     assert i18n_tr(UiLang.Zh, "Safari") == "Safari"
+}
+
+test "bluetooth and quicklink generated phrases keep device, service and query verbatim" {
+    // Only the generated sentence translates; the device name stays byte-for-byte.
+    assert i18n_tr(UiLang.Zh, "AirPods Pro + 2 connected") == "AirPods Pro + 2 台已连接"
+    assert zh_search_for_parts("Search Google for \"剪贴板\"") is .Some(("Google", "剪贴板"))
+    assert (zh_search_for_title("Search Google for \"剪贴板\"", "Google") ?? "") == "使用 Google 搜索“剪贴板”"
+    assert zh_search_for_title("Search Google for \"剪贴板\"", "github.com") is .None
+    assert zh_search_for_title("Google", "Google") is .None
+    // Malformed or unrelated text is left alone.
+    let keep: [str; 6] = [
+        "AirPods Pro + x connected", "AirPods Pro + 2 connected extra", " + 2 connected",
+        "AirPods Pro +  connected", "Search  for \"x\"", "Search Google for \"\"",
+    ]
+    for s in keep { assert i18n_tr(UiLang.Zh, s) == s }
 }
 
 test "pattern rules handle short and malformed strings without trapping" {
@@ -46,4 +67,17 @@ test "pattern rules handle short and malformed strings without trapping" {
         let out = i18n_tr(UiLang.Zh, s)
         assert out.len() <= 256 || out == s
     }
+}
+
+test "reviewed terminology stays consistent" {
+    assert i18n_tr(UiLang.Zh, "Filter settings…") == "筛选设置…"
+    assert i18n_tr(UiLang.Zh, "Accent, glass, privacy and permissions") == "强调色、玻璃质感、隐私与权限"
+    assert i18n_tr(UiLang.Zh, "Dock icon shown") == "已显示程序坞图标"
+    assert i18n_tr(UiLang.Zh, "Dock icon hidden") == "已隐藏程序坞图标"
+    assert i18n_tr(UiLang.Zh, "Quicklinks") == "快捷链接"
+    assert i18n_tr(UiLang.Zh, "Browse, add, and edit quicklinks in Switchblade").contains("快捷链接")
+    assert !i18n_tr(UiLang.Zh, "Delete Quicklink").contains("快速")
+    assert !i18n_tr(UiLang.Zh, "Dock icon shown").contains(" ")
+    assert i18n_tr(UiLang.Zh, "Try another word, like Clipboard or Accent") == "尝试其他单词，例如“剪贴板”或“强调色”"
+    assert i18n_tr(UiLang.Zh, "settings preferences theme accent privacy permissions dock") == "设置首选项主题强调色隐私权限程序坞"
 }

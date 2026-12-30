@@ -215,13 +215,13 @@ priv fn view_emit_search_input(
             view_layer_box(mut vs, ui.Rect { x: input_x - scroll_x - 2.0, y: 15.0, w: sel_w, h: 26.0 }, input_clip, LAYER_OV_ROUND, 5.0, 0.0, view_glass_themed(vs.th, GlassTone.TextSelection), ui.Color.clear())
         }
         let run_w = std.num.max(query_w_pt + 16.0, input_w)
-        view_text(mut vs, ui.Rect { x: input_x - scroll_x, y: 11.0, w: run_w, h: 34.0 }, input_clip, query, size: TYPE_SEARCH, align: RUN_OV, ink: Ink.Title, state: State.Selected)
+        view_raw_text(mut vs, ui.Rect { x: input_x - scroll_x, y: 11.0, w: run_w, h: 34.0 }, input_clip, query, TextOptions { size: TYPE_SEARCH, align: RUN_OV, ink: Ink.Title, state: State.Selected })
         if sopts.ghost.len() > 0 && !has_sel {
             let ghost_x = input_x + cx_rel - scroll_x + 2.0
             let ghost_w = (input_x + input_w) - ghost_x
             if ghost_w > 4.0 {
                 let ghost_clip = ui.Rect { x: ghost_x, y: 9.0, w: ghost_w, h: 38.0 }
-                view_text(mut vs, ui.Rect { x: ghost_x, y: 11.0, w: ghost_w, h: 34.0 }, ghost_clip, sopts.ghost, size: TYPE_SEARCH, align: RUN_OV, ink: Ink.Faint)
+                view_raw_text(mut vs, ui.Rect { x: ghost_x, y: 11.0, w: ghost_w, h: 34.0 }, ghost_clip, sopts.ghost, TextOptions { size: TYPE_SEARCH, align: RUN_OV, ink: Ink.Faint })
             }
         }
     } else {
@@ -292,6 +292,8 @@ pub struct HeaderPill {
     pub quiet: bool = false
     /// The part of the pill the pointer can reach when a strip clips it; the whole pill by default.
     pub hit: Option<ui.Rect> = Option<ui.Rect>.None
+    /// Draw `label` verbatim (external values such as model or device names).
+    pub raw: bool = false
 }
 
 /// Compact width of a header pill: 9 pt horizontal padding around a leading mark + label (5 pt gap),
@@ -368,18 +370,36 @@ priv fn view_emit_header_pill(mut vs: LauncherViewState, r: ui.Rect, p: HeaderPi
         view_layer_box(mut vs, r, clip, layer, rad, 0.0, view_glass_themed(vs.th, if p.quiet { GlassTone.ControlLit } else { fill_tone }), ui.Color.clear())
     }
     let ty = r.y + (r.h - 20.0) * 0.5
-    let shown = i18n_tr(vs.lang, p.label)
+    let shown = if p.raw { p.label.clone() } else { i18n_tr(vs.lang, p.label) }
+    let pill_text = TextOptions { size: TYPE_CHIP, weight: 1, align: ov, ink: ink, state: st }
     match p.lead {
-        PillLead.None => view_text(mut vs, r.offset(0.0, ty - r.y).with_h(20.0), clip, shown, size: TYPE_CHIP, weight: 1, align: 1 | ov, ink: ink, state: st)
+        PillLead.None => {
+            let lr = r.offset(0.0, ty - r.y).with_h(20.0).with_w(r.w)
+            if p.raw {
+                view_raw_text(mut vs, lr, clip, shown, TextOptions { align: 1 | ov, ..pill_text })
+            } else {
+                view_text(mut vs, lr, clip, shown, TextOptions { align: 1 | ov, ..pill_text })
+            }
+        }
         PillLead.Symbol { name } => {
-            let (sx, tr) = header_pill_lead_layout_lang(vs.lang, r, p.label, 15.0)
+            let (sx, tr) = if p.raw { (snap_half_pt(r.x + std.num.max((r.w - (15.0 + view_text_w(shown, TYPE_CHIP, 1))) * 0.5, 8.0)), ui.Rect.zero()) } else { header_pill_lead_layout_lang(vs.lang, r, p.label, 15.0) }
+            let tr_r = if p.raw { ui.Rect { x: sx + 15.0, y: ty, w: std.num.max(r.right() - (sx + 15.0) - 6.0, 0.0), h: 20.0 } } else { tr }
             view_emit_icon(mut vs, ui.Rect { x: sx, y: r.y + (r.h - 10.0) * 0.5, w: 10.0, h: 10.0 }, clip, name, ICON_SF_SYMBOL | ov, 1, 8.5, IconTint.Role { ink: ink, state: st })
-            view_text(mut vs, tr, clip, shown, size: TYPE_CHIP, align: ov, weight: 1, ink: ink, state: st)
+            if p.raw {
+                view_raw_text(mut vs, tr_r, clip, shown, pill_text)
+            } else {
+                view_text(mut vs, tr_r, clip, shown, pill_text)
+            }
         }
         PillLead.Dot { signal } => {
-            let (sx, tr) = header_pill_lead_layout_lang(vs.lang, r, p.label, 12.0)
+            let (sx, tr) = if p.raw { (snap_half_pt(r.x + std.num.max((r.w - (12.0 + view_text_w(shown, TYPE_CHIP, 1))) * 0.5, 8.0)), ui.Rect.zero()) } else { header_pill_lead_layout_lang(vs.lang, r, p.label, 12.0) }
+            let tr_r = if p.raw { ui.Rect { x: sx + 12.0, y: ty, w: std.num.max(r.right() - (sx + 12.0) - 6.0, 0.0), h: 20.0 } } else { tr }
             view_layer_box(mut vs, ui.Rect { x: sx, y: r.y + (r.h - 6.0) * 0.5, w: 6.0, h: 6.0 }, clip, layer, 3.0, 0.0, vs.th.signal(signal, State.Rest), ui.Color.clear())
-            view_text(mut vs, tr, clip, shown, size: TYPE_CHIP, align: ov, weight: 1, ink: ink, state: st)
+            if p.raw {
+                view_raw_text(mut vs, tr_r, clip, shown, pill_text)
+            } else {
+                view_text(mut vs, tr_r, clip, shown, pill_text)
+            }
         }
     }
     if hov && p.shortcut.len() > 0 {

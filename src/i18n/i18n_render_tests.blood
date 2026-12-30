@@ -1,0 +1,117 @@
+/// Regression tests for the UI-copy vs external-content boundary: raw inputs and external names
+/// keep their exact bytes while chrome copy still localizes, with matching measured widths.
+namespace switchblade
+
+priv struct RunSpan { text: str, x: f32, w: f32 }
+
+priv fn irt_runs(vs: LauncherViewState) -> Vec<RunSpan> {
+    let out: Vec<RunSpan> = []
+    let txt = bytes_into_str(vs.text)
+    for i: u64 in 0..vs.buffers.runs.len() {
+        let t = vs.buffers.runs[i]
+        let r = std.simd.f32x4.to_array(t.rect)
+        out.push(RunSpan { text: txt[t.byte_off.to_u64()..(t.byte_off.to_u64() + t.byte_len.to_u64())].clone(), x: r[0], w: r[2] })
+    }
+    out
+}
+
+priv fn irt_has(vs: LauncherViewState, want: str) -> bool {
+    for r in irt_runs(vs) { if r.text == want { return true } }
+    false
+}
+
+priv fn irt_full() -> ui.Rect {
+    ui.Rect { x: 0.0, y: 0.0, w: PANEL_W, h: PANEL_H }
+}
+
+test "search input keeps the typed query verbatim and aligns the caret with its raw width" {
+    let vs = LauncherViewState.new()
+    vs.lang = UiLang.Zh
+    vs.query_caret_x = -1.0
+    provide { TextMeasure.Fixed } {
+        let qw = view_text_w("Settings", TYPE_SEARCH, 0)
+        view_emit_search_input(mut vs, "Settings", qw, "搜索设置…", 51.0, 600.0, SearchInputOptions {}, irt_full())
+        assert irt_has(vs, "Settings")
+        assert !irt_has(vs, "设置")
+        let run = irt_runs(vs)[0]
+        assert run.x == 51.0
+        let n = vs.buffers.quads.len()
+        assert n > 0
+        let q = std.simd.f32x4.to_array(vs.buffers.quads[n - 1].rect)
+        assert (q[0] - (51.0 + qw + 0.5 + 0.0)).abs() <= 0.01 || (q[0] - (51.0 + qw + 1.5)).abs() <= 0.01
+    }
+}
+
+test "external titles and alias badges stay raw while UI titles localize" {
+    let vs = LauncherViewState.new()
+    vs.lang = UiLang.Zh
+    provide { TextMeasure.Fixed } {
+        let _ = view_emit_content_title(mut vs, "System Settings", "sys", 0, 100.0, 700.0, 340.0, false, LAYER_BASE, irt_full(), ROW_TEXT_X)
+        assert irt_has(vs, "System Settings") && !irt_has(vs, "系统设置")
+        let vs2 = LauncherViewState.new()
+        vs2.lang = UiLang.Zh
+        let _ = view_emit_alias_title(mut vs2, "Switchblade Settings", "my-alias", 0, 100.0, 700.0, 340.0, false, LAYER_BASE, irt_full(), ROW_TEXT_X)
+        assert irt_has(vs2, "Switchblade 设置") && irt_has(vs2, "my-alias")
+    }
+}
+
+test "raw header pills keep device/model names and UI pills still translate" {
+    let vs = LauncherViewState.new()
+    vs.lang = UiLang.Zh
+    provide { TextMeasure.Fixed } {
+        view_emit_header_pill(mut vs, ui.Rect { x: 10.0, y: 10.0, w: 240.0, h: 28.0 }, HeaderPill { label: "System Settings", raw: true }, irt_full())
+        assert irt_has(vs, "System Settings") && !irt_has(vs, "系统设置")
+        let vs2 = LauncherViewState.new()
+        vs2.lang = UiLang.Zh
+        view_emit_header_pill(mut vs2, ui.Rect { x: 10.0, y: 10.0, w: 140.0, h: 28.0 }, HeaderPill { label: "Actions" }, irt_full())
+        assert irt_has(vs2, "操作")
+    }
+}
+
+test "raw body text leaves external strings untouched and UI text still translates" {
+    let vs = LauncherViewState.new()
+    vs.lang = UiLang.Zh
+    view_raw_text(mut vs, irt_full(), irt_full(), "System Settings", TextOptions {})
+    assert irt_has(vs, "System Settings")
+    view_text(mut vs, irt_full(), irt_full(), "Actions", TextOptions {})
+    assert irt_has(vs, "操作")
+}
+
+test "quicklink search rows localize only the generated frame and stay internal in English" {
+    let row = DisplayRow {
+        kind: DisplayRowKind.Quicklink,
+        title: "Search Google for \"剪贴板\"",
+        subtitle: "Google",
+        kind_label: "Quicklink",
+        copy_text: "",
+    }
+    assert root_row_quicklink_title_zh(UiLang.En, row) is .None
+    let zh = root_row_quicklink_title_zh(UiLang.Zh, row) ?? ""
+    assert zh == "使用 Google 搜索“剪贴板”"
+    // A static quicklink whose user-chosen name merely looks like a search title is not translated.
+    let named = DisplayRow {
+        kind: DisplayRowKind.Quicklink,
+        title: "Search Google for \"剪贴板\"",
+        subtitle: "google.com",
+        kind_label: "Quicklink",
+        copy_text: "",
+    }
+    assert root_row_quicklink_title_zh(UiLang.Zh, named) is .None
+    let vs = LauncherViewState.new()
+    vs.lang = UiLang.Zh
+    provide { TextMeasure.Fixed } {
+        let _ = view_emit_localized_content_title(mut vs, zh, "", 0.0, 1000.0, 340.0, false, LAYER_BASE, irt_full(), ROW_TEXT_X)
+        assert irt_has(vs, "使用 Google 搜索“剪贴板”") && !irt_has(vs, "Search Google for \"剪贴板\"")
+    }
+}
+
+test "bluetooth root preview translates the count sentence and keeps the device name" {
+    let vs = LauncherViewState.new()
+    vs.lang = UiLang.Zh
+    view_text(mut vs, irt_full(), irt_full(), "AirPods Pro + 2 connected", TextOptions {})
+    assert irt_has(vs, "AirPods Pro + 2 台已连接")
+    let vs2 = LauncherViewState.new()
+    vs2.lang = UiLang.Zh
+    view_raw_text(mut vs2, irt_full(), irt_full(), "AirPods Pro + 2 connected", TextOptions {})
+    assert irt_has(vs2, "AirPods Pro + 2 connected")
+}

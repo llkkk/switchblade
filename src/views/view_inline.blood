@@ -242,7 +242,7 @@ priv fn view_emit_answer_title(mut vs: LauncherViewState, row: DisplayRow, x: f3
     let st = if is_sel { State.Selected } else { State.Rest }
     let line = ui.Rect { x, y: ry + 7.5, w: lay.from_w, h: 21.0 }
     if row.answer_from.len() > 0 {
-        view_ink_text(mut vs, line, clip, row.answer_from, TYPE_ROW, 0, ov, Ink.Quiet, st)
+        view_raw_ink_text(mut vs, line, clip, row.answer_from, TYPE_ROW, 0, ov, Ink.Quiet, st)
         view_emit_icon(
             mut vs, line.offset(lay.op_x - x, 4.5).with_w(ANSWER_OP_W).with_h(ANSWER_OP_W),
             clip, answer_op_symbol(row), ICON_SF_SYMBOL | ov, 1, 10.5,
@@ -252,13 +252,13 @@ priv fn view_emit_answer_title(mut vs: LauncherViewState, row: DisplayRow, x: f3
     let value_r = line.offset(lay.value_x - x, 0.0).with_w(lay.value_w)
     let at = answer_note_at(row)
     if at == row.title.len() {
-        view_ink_text(mut vs, value_r, clip, row.title, TYPE_ROW, 1, ov, Ink.Title, st)
+        view_raw_ink_text(mut vs, value_r, clip, row.title, TYPE_ROW, 1, ov, Ink.Title, st)
     } else {
-        view_ink_text(mut vs, value_r, clip, row.title[0..at], TYPE_ROW, 1, ov, Ink.Title, st)
+        view_raw_ink_text(mut vs, value_r, clip, row.title[0..at], TYPE_ROW, 1, ov, Ink.Title, st)
     }
     if lay.note_w > 0.0 {
         let note = answer_note_text(row)
-        view_ink_text(mut vs, ui.Rect { x: lay.note_x, y: ry + 8.0, w: lay.note_w, h: 20.0 }, clip, note, TYPE_UI, 1, ov, answer_grade_ink(note), State.Rest)
+        view_raw_ink_text(mut vs, ui.Rect { x: lay.note_x, y: ry + 8.0, w: lay.note_w, h: 20.0 }, clip, note, TYPE_UI, 1, ov, answer_grade_ink(note), State.Rest)
     }
     let layer: u32 = if ov != 0 { LAYER_OV } else { LAYER_BASE }
     let mid = ry + ANSWER_MID_Y

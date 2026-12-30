@@ -76,7 +76,7 @@ priv fn tr_emit_rows(mut vs: LauncherViewState, p: TrPane, text: str, right: boo
             }
         }
         if line.end > line.start {
-            view_text(mut vs, row, pane_clip, text[line.start..line.end].clone(), size: TYPE_HEADLINE, ink: ink, state: if ink == Ink.Title { State.Selected } else { State.Rest })
+            view_raw_text(mut vs, row, pane_clip, text[line.start..line.end].clone(), TextOptions { size: TYPE_HEADLINE, ink: ink, state: if ink == Ink.Title { State.Selected } else { State.Rest } })
         }
         if caret is .Some(idx) && idx == i {
             let x = snap_half_pt(r.x + line.width_to(text, cursor))

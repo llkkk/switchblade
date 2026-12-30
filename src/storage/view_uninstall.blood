@@ -97,9 +97,9 @@ priv fn uninstall_draw_row(mut vs: LauncherViewState, st: LauncherState, r: ui.R
     let type_r = size_r.offset(-126.0, 0.0).with_w(126.0 - PAD_INNER)
     let path_r = ui.Rect.new(ROW_TEXT_X, ty, type_r.x - ROW_TEXT_X - PAD_INNER, 20.0)
     let weight: u8 = if i == 0 || deep { 1 } else { 0 }
-    let label = view_fit_text_lang(vs.lang, uninstall_row_label(u, i, item), path_r.w, TYPE_LABEL, weight.to_u64())
-    view_text(mut vs, path_r, clip, label, size: TYPE_LABEL, weight: weight,
-        ink: if deep && u.zap { Ink.Danger } else if selected { Ink.Title } else { Ink.Text })
+    let label = view_fit_text(uninstall_row_label(u, i, item), path_r.w, TYPE_LABEL, weight.to_u64())
+    view_raw_text(mut vs, path_r, clip, label, TextOptions { size: TYPE_LABEL, weight: weight,
+        ink: if deep && u.zap { Ink.Danger } else if selected { Ink.Title } else { Ink.Text } })
     view_text(mut vs, type_r, clip, uninstall_row_kind(u, i, item, st.platform), size: TYPE_LABEL, ink: Ink.Quiet)
     let size = uninstall_row_size(u, i, item)
     let width = std.num.min(size_r.w, view_text_w_lang(vs.lang, size, TYPE_LABEL, WEIGHT_TABULAR.to_u64()).ceil() + 1.0)
@@ -117,8 +117,8 @@ priv fn uninstall_empty_title(u: UninstallState) -> str {
 priv fn render_uninstall_view(mut vs: LauncherViewState, st: LauncherState, sy: f32, clip: ui.Rect) needs { TextMeasure } {
     let u = st.live.uninstall
     view_emit_back_btn(mut vs, clip)
-    let title = view_fit_text_lang(vs.lang, "Uninstall ${u.app_name}", UNINSTALL_HEADER.w - 150.0, TYPE_HEADLINE, 1)
-    view_text(mut vs, UNINSTALL_HEADER.with_w(UNINSTALL_HEADER.w - 150.0), clip, title, size: TYPE_HEADLINE, weight: 1, ink: Ink.Title)
+    let title = view_fit_text("${i18n_tr(vs.lang, "Uninstall")} ${u.app_name}", UNINSTALL_HEADER.w - 150.0, TYPE_HEADLINE, 1)
+    view_raw_text(mut vs, UNINSTALL_HEADER.with_w(UNINSTALL_HEADER.w - 150.0), clip, title, TextOptions { size: TYPE_HEADLINE, weight: 1, ink: Ink.Title })
     let hints: Vec<FooterHint> = []
     if u.items.len() == 0 {
         view_emit_empty_state(mut vs, EmptyState { symbol: if u.status is UninstallStatus.Scanning { "magnifyingglass" } else { "exclamationmark.triangle" }, headline: uninstall_empty_title(u), message: u.note.clone() }, clip)

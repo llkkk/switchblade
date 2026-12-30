@@ -72,7 +72,7 @@ priv fn tabs_emit_row(mut vs: LauncherViewState, t: BrowserTab, ry: f32, is_sel:
     )
     let right = PANEL_W - SPINE_X
     let badge = tabs_browser_short(t.browser)
-    let badge_w: f32 = if badge.len() > 0 { (view_text_w_lang(vs.lang, badge, TYPE_MICRO, 1) + 16.0).ceil() } else { 0.0 }
+    let badge_w: f32 = if badge.len() > 0 { (view_text_w(badge, TYPE_MICRO, 1) + 16.0).ceil() } else { 0.0 }
     if badge_w > 0.0 {
         let br = ui.Rect { x: right - badge_w, y: ry + (ROW_H - TABS_BADGE_H) * 0.5, w: badge_w, h: TABS_BADGE_H }
         view_box(
@@ -84,7 +84,7 @@ priv fn tabs_emit_row(mut vs: LauncherViewState, t: BrowserTab, ry: f32, is_sel:
             view_glass_themed(vs.th, if is_sel { GlassTone.ChipActive } else { GlassTone.Card }),
             view_glass_themed(vs.th, GlassTone.Hairline),
         )
-        view_ink_text(mut vs, br, clip, badge, TYPE_MICRO, 1, 1, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
+        view_raw_ink_text(mut vs, br, clip, badge, TYPE_MICRO, 1, 1, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
     }
     if t.active {
         view_fill(
@@ -104,13 +104,13 @@ priv fn tabs_emit_row(mut vs: LauncherViewState, t: BrowserTab, ry: f32, is_sel:
     let tink = if is_sel { Ink.Title } else { Ink.Text }
     let tst = if is_sel { State.Selected } else { State.Rest }
     if t.title.len() > 0 {
-        view_ink_text(mut vs, title_r, clip, t.title, TYPE_LABEL, tw, 0, tink, tst)
+        view_raw_ink_text(mut vs, title_r, clip, t.title, TYPE_LABEL, tw, 0, tink, tst)
     } else {
-        view_ink_text(mut vs, title_r, clip, t.host, TYPE_LABEL, tw, 0, tink, tst)
+        view_raw_ink_text(mut vs, title_r, clip, t.host, TYPE_LABEL, tw, 0, tink, tst)
     }
     let sub = tabs_subtitle(t)
     if sub.len() > 0 {
-        view_ink_text(
+        view_raw_ink_text(
             mut vs,
             title_r.offset(0.0, 16.0).with_h(15.0),
             clip,

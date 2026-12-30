@@ -228,24 +228,24 @@ priv fn view_emit_weather_suggestions(mut vs: LauncherViewState, sg: WeatherSugg
         let ty = row.y + (row.h - 18.0) * 0.5
         let detail = item.detail()
         if detail.len() > 0 {
-            let raw_name_w = view_text_w_lang(vs.lang, item.name, TYPE_LABEL, 1)
-            let raw_det_w = view_text_w_lang(vs.lang, detail, TYPE_UI, 0)
+            let raw_name_w = view_text_w(item.name, TYPE_LABEL, 1)
+            let raw_det_w = view_text_w(detail, TYPE_UI, 0)
             let name_max = if raw_name_w + gap + raw_det_w + 4.0 <= avail {
                 raw_name_w + 2.0
             } else {
                 std.num.max(avail * 0.52, avail - gap - raw_det_w)
             }
-            let name_txt = view_fit_text_lang(vs.lang, item.name, name_max, TYPE_LABEL, 1)
-            let name_w = std.num.min(name_max, view_text_w_lang(vs.lang, name_txt, TYPE_LABEL, 1) + 2.0)
-            view_text(mut vs, ui.Rect.new(text_x, ty, name_w, 18.0), box, name_txt, size: TYPE_LABEL, weight: 1, align: RUN_OV, ink: if sel { Ink.Title } else { Ink.Text }, state: st_role)
+            let name_txt = view_fit_text(item.name, name_max, TYPE_LABEL, 1)
+            let name_w = std.num.min(name_max, view_text_w(name_txt, TYPE_LABEL, 1) + 2.0)
+            view_raw_text(mut vs, ui.Rect.new(text_x, ty, name_w, 18.0), box, name_txt, TextOptions { size: TYPE_LABEL, weight: 1, align: RUN_OV, ink: if sel { Ink.Title } else { Ink.Text }, state: st_role })
             let det_max = std.num.max(avail - name_w - gap, 0.0)
             if det_max > 24.0 {
-                let det_txt = view_fit_text_lang(vs.lang, detail, det_max - 2.0, TYPE_UI, 0)
-                view_text(mut vs, ui.Rect.new(text_r - det_max, ty, det_max, 18.0), box, det_txt, size: TYPE_UI, weight: 0, align: 2 | RUN_OV, ink: if sel { Ink.Text } else { Ink.Quiet }, state: st_role)
+                let det_txt = view_fit_text(detail, det_max - 2.0, TYPE_UI, 0)
+                view_raw_text(mut vs, ui.Rect.new(text_r - det_max, ty, det_max, 18.0), box, det_txt, TextOptions { size: TYPE_UI, weight: 0, align: 2 | RUN_OV, ink: if sel { Ink.Text } else { Ink.Quiet }, state: st_role })
             }
         } else {
-            let name_txt = view_fit_text_lang(vs.lang, item.name, avail, TYPE_LABEL, 1)
-            view_text(mut vs, ui.Rect.new(text_x, ty, avail, 18.0), box, name_txt, size: TYPE_LABEL, weight: 1, align: RUN_OV, ink: if sel { Ink.Title } else { Ink.Text }, state: st_role)
+            let name_txt = view_fit_text(item.name, avail, TYPE_LABEL, 1)
+            view_raw_text(mut vs, ui.Rect.new(text_x, ty, avail, 18.0), box, name_txt, TextOptions { size: TYPE_LABEL, weight: 1, align: RUN_OV, ink: if sel { Ink.Title } else { Ink.Text }, state: st_role })
         }
     }
 }

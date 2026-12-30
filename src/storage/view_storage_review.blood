@@ -57,8 +57,8 @@ priv fn render_storage_review(mut vs: LauncherViewState, st: LauncherState, scro
         view_emit_icon(mut vs, ui.Rect.new(r.x, cy - 8.0, 16.0, 16.0), bounds, "checkmark.circle.fill", ICON_SF_SYMBOL, 1, 15.0, IconTint.Role { ink: Ink.AccentSoft, state: State.Selected })
         let name = ui.Rect.new(r.x + 30.0, cy - 19.5, r.w - 148.0, 21.0)
         let path = if mark.path.starts_with("$home/") { "~${mark.path[home.len()..mark.path.len()]}" } else { mark.path.clone() }
-        view_text(mut vs, name, bounds, mark.item.name, size: TYPE_ROW, weight: 1, ink: if sel { Ink.Title } else { Ink.Text })
-        view_text(mut vs, name.offset(0.0, 19.5).with_h(17.0), bounds, storage_review_path(path, name.w - 2.0), size: TYPE_UI, ink: Ink.Quiet)
+        view_raw_text(mut vs, name, bounds, mark.item.name, TextOptions { size: TYPE_ROW, weight: 1, ink: if sel { Ink.Title } else { Ink.Text } })
+        view_raw_text(mut vs, name.offset(0.0, 19.5).with_h(17.0), bounds, storage_review_path(path, name.w - 2.0), TextOptions { size: TYPE_UI, ink: Ink.Quiet })
         view_text(mut vs, ui.Rect.new(r.right() - 110.0, cy - 10.0, 110.0, 20.0), bounds, storage_size(mark.item.bytes), size: TYPE_LABEL, weight: WEIGHT_TABULAR, align: 2, ink: Ink.Quiet)
     }
     view_emit_list_scrollbar(mut vs, lv, PANEL_W - SCROLLBAR_X_INSET, scroll, vs.sb_alpha, clip)

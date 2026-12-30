@@ -85,7 +85,7 @@ priv fn stock_emit_bezier(
 /// Quiet borderless tonal pill (the ticker chip, a hovered range) used inside the Stock Card.
 priv fn stock_emit_quiet_pill(mut vs: LauncherViewState, r: ui.Rect, clip: ui.Rect, label: str, ink: Ink, tone: GlassTone) {
     view_fill(mut vs, r, clip, r.h * 0.5, view_glass_themed(vs.th, tone))
-    view_ink_text(mut vs, r.offset(0.0, (r.h - 16.0) * 0.5 - 0.5).with_h(17.0), clip, label, TYPE_CHIP, 1, 1, ink, State.Rest)
+    view_raw_ink_text(mut vs, r.offset(0.0, (r.h - 16.0) * 0.5 - 0.5).with_h(17.0), clip, label, TYPE_CHIP, 1, 1, ink, State.Rest)
 }
 
 /// Push a hardware-antialiased dashed horizontal line (`STROKE_LINE`) via `StrokeInst`.
@@ -129,7 +129,7 @@ priv fn stock_qbez(p0x: f32, p0y: f32, p1x: f32, p1y: f32, p2x: f32, p2y: f32, t
 /// Render one key metric cell inside the bottom 4-column stats footer.
 priv fn stock_emit_stat_cell(mut vs: LauncherViewState, x: f32, y: f32, w: f32, label: str, value: str, clip: ui.Rect) {
     view_ink_text(mut vs, ui.Rect { x, y, w, h: 14.0 }, clip, label, TYPE_MICRO, 2, 0, Ink.Faint, State.Rest)
-    view_ink_text(mut vs, ui.Rect { x, y: y + 16.0, w, h: 18.0 }, clip, value, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM, 0, Ink.Text, State.Selected)
+    view_raw_ink_text(mut vs, ui.Rect { x, y: y + 16.0, w, h: 18.0 }, clip, value, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM, 0, Ink.Text, State.Selected)
 }
 
 /// Render the full-stage Perplexity Finance-caliber Stock Card inside Root.
@@ -176,17 +176,17 @@ priv fn view_emit_stock_card(
     }
 
     let comp_name = if row.answer_from.len() > 0 { row.answer_from.clone() } else { q.symbol.clone() }
-    let name_w = std.num.min(view_text_w_lang(vs.lang, comp_name, 20.0, 2) + 4.0, 340.0)
-    view_ink_text(mut vs, ui.Rect { x: lx, y: card.y + 18.0, w: name_w, h: 25.0 }, clip, comp_name, 20.0, 2, 0, Ink.Title, State.Selected)
+    let name_w = std.num.min(view_text_w(comp_name, 20.0, 2) + 4.0, 340.0)
+    view_raw_ink_text(mut vs, ui.Rect { x: lx, y: card.y + 18.0, w: name_w, h: 25.0 }, clip, comp_name, 20.0, 2, 0, Ink.Title, State.Selected)
 
     let sym_txt = if q.symbol.len() > 0 { q.symbol.clone() } else { row.kind_label.clone() }
     if sym_txt.len() > 0 {
-        let sym_w = view_text_w_lang(vs.lang, sym_txt, TYPE_MICRO, 2) + 14.0
+        let sym_w = view_text_w(sym_txt, TYPE_MICRO, 2) + 14.0
         let sym_r = ui.Rect { x: lx + name_w + 8.0, y: card.y + 21.0, w: sym_w, h: 19.0 }
         stock_emit_quiet_pill(mut vs, sym_r, clip, sym_txt, Ink.Quiet, GlassTone.ChipActive)
         if q.exchange.len() > 0 {
             let meta_s = "${q.exchange} · ${q.currency}"
-            view_ink_text(mut vs, ui.Rect { x: sym_r.right() + 8.0, y: card.y + 22.5, w: 120.0, h: 16.0 }, clip, meta_s, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, ui.Rect { x: sym_r.right() + 8.0, y: card.y + 22.5, w: 120.0, h: 16.0 }, clip, meta_s, TYPE_MICRO, 0, 0, Ink.Faint, State.Rest)
         }
     }
 
@@ -199,20 +199,20 @@ priv fn view_emit_stock_card(
     } else {
         Ink.Quiet
     }
-    let delta_w = std.num.min(view_text_w_lang(vs.lang, delta_s, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM.to_u64()) + 4.0, 300.0)
+    let delta_w = std.num.min(view_text_w(delta_s, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM.to_u64()) + 4.0, 300.0)
     let tinted = ready && (is_up || is_dn)
     let delta_x: f32 = if tinted { lx + 9.0 } else { lx }
     if tinted {
         view_fill(mut vs, ui.Rect { x: lx, y: card.y + 47.0, w: (delta_w + 14.0).ceil(), h: 22.0 }, clip, 11.0, vs.th.ink_color(delta_ink, State.Rest, if vs.th.mode is Theme.Dark { 0.10 } else { 0.09 }))
     }
-    view_ink_text(mut vs, ui.Rect { x: delta_x, y: card.y + 48.0, w: delta_w, h: 20.0 }, clip, delta_s, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM, 0, delta_ink, State.Selected)
+    view_raw_ink_text(mut vs, ui.Rect { x: delta_x, y: card.y + 48.0, w: delta_w, h: 20.0 }, clip, delta_s, TYPE_LABEL, WEIGHT_TABULAR_MEDIUM, 0, delta_ink, State.Selected)
     if ready {
         let period_lbl = if hover_idx is .Some { "Scrubbing · ${stock_range_caption(active_range)}" } else { stock_range_caption(active_range) }
         view_ink_text(mut vs, ui.Rect { x: delta_x + delta_w + (if tinted { 17.0 } else { 8.0 }), y: card.y + 50.0, w: 180.0, h: 16.0 }, clip, period_lbl, TYPE_CHIP, 0, 0, Ink.Faint, State.Rest)
     }
 
     let price_sz: f32 = if shown_price_s.len() > 10 { 30.0 } else if shown_price_s.len() > 8 { 34.0 } else { 38.0 }
-    view_ink_text(mut vs, ui.Rect { x: rx - 230.0, y: card.y + 18.0, w: 230.0, h: price_sz + 10.0 }, clip, shown_price_s, price_sz, WEIGHT_TABULAR_LIGHT, 2, Ink.Title, State.Selected)
+    view_raw_ink_text(mut vs, ui.Rect { x: rx - 230.0, y: card.y + 18.0, w: 230.0, h: price_sz + 10.0 }, clip, shown_price_s, price_sz, WEIGHT_TABULAR_LIGHT, 2, Ink.Title, State.Selected)
 
     for ri: u64 in 0..STOCK_RANGE_COUNT {
         let r_enum = stock_range_from_code(ri)
@@ -231,7 +231,7 @@ priv fn view_emit_stock_card(
     }
     if ready && q.prev_close_cents > 0 {
         let prev_lbl = "Prev ${stock_fmt_price(q.prev_close_cents, q.currency)}"
-        view_ink_text(mut vs, ui.Rect { x: rx - 160.0, y: card.y + 84.0, w: 160.0, h: 16.0 }, clip, prev_lbl, TYPE_MICRO, WEIGHT_TABULAR, 2, Ink.Faint, State.Rest)
+        view_raw_ink_text(mut vs, ui.Rect { x: rx - 160.0, y: card.y + 84.0, w: 160.0, h: 16.0 }, clip, prev_lbl, TYPE_MICRO, WEIGHT_TABULAR, 2, Ink.Faint, State.Rest)
     }
 
     if ready && n_pts >= 2 {
@@ -253,7 +253,7 @@ priv fn view_emit_stock_card(
         let yvs: [i64; 3] = [max_v, mid_v, min_v]
         for gi: u64 in 0..3 {
             view_rule(mut vs, ui.Rect { x: plot.x, y: ys[gi], w: plot.w, h: RULE_W }, clip, grid_col)
-            view_ink_text(mut vs, ui.Rect { x: plot.right() + 8.0, y: ys[gi] - 7.0, w: 62.0, h: 14.0 }, clip, stock_fmt_price(yvs[gi], q.currency), TYPE_MICRO, WEIGHT_TABULAR, 2, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, ui.Rect { x: plot.right() + 8.0, y: ys[gi] - 7.0, w: 62.0, h: 14.0 }, clip, stock_fmt_price(yvs[gi], q.currency), TYPE_MICRO, WEIGHT_TABULAR, 2, Ink.Faint, State.Rest)
         }
 
         let xs: Vec<f32> = Vec.with_capacity(n_pts)
@@ -312,7 +312,7 @@ priv fn view_emit_stock_card(
             let frac = xi.to_f32() / 3.0
             let align: u8 = if xi == 0 { 0 } else if xi == 3 { 2 } else { 1 }
             let tx = if xi == 0 { plot.x } else if xi == 3 { plot.right() - 56.0 } else { plot.x + plot.w * frac - 28.0 }
-            view_ink_text(mut vs, ui.Rect { x: tx, y: plot.bottom() + 7.0, w: 56.0, h: 14.0 }, clip, x_lbls[xi], TYPE_MICRO, WEIGHT_TABULAR, align, Ink.Faint, State.Rest)
+            view_raw_ink_text(mut vs, ui.Rect { x: tx, y: plot.bottom() + 7.0, w: 56.0, h: 14.0 }, clip, x_lbls[xi], TYPE_MICRO, WEIGHT_TABULAR, align, Ink.Faint, State.Rest)
         }
     } else {
         let msg = if q.status is StockStatus.Error {
@@ -320,7 +320,11 @@ priv fn view_emit_stock_card(
         } else {
             "Loading chart…"
         }
-        view_ink_text(mut vs, ui.Rect { x: plot.x, y: plot.y + plot.h * 0.5 - 10.0, w: plot.w, h: 20.0 }, clip, msg, TYPE_LABEL, 0, 1, Ink.Faint, State.Rest)
+        if q.status is StockStatus.Error && q.error_msg.len() > 0 {
+            view_raw_ink_text(mut vs, ui.Rect { x: plot.x, y: plot.y + plot.h * 0.5 - 10.0, w: plot.w, h: 20.0 }, clip, msg, TYPE_LABEL, 0, 1, Ink.Faint, State.Rest)
+        } else {
+            view_ink_text(mut vs, ui.Rect { x: plot.x, y: plot.y + plot.h * 0.5 - 10.0, w: plot.w, h: 20.0 }, clip, msg, TYPE_LABEL, 0, 1, Ink.Faint, State.Rest)
+        }
     }
 
     let stats_y = card.bottom() - 48.0

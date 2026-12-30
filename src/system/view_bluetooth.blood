@@ -52,12 +52,12 @@ priv fn bluetooth_emit_row(mut vs: LauncherViewState, d: BluetoothDevice, ry: f3
 
     let width = right - ROW_TEXT_X
     if d.connected {
-        width = std.num.min(width - PAD_INNER - BT_DOT, view_text_w_lang(vs.lang, d.name, TYPE_ROW, 1) + 2.0)
+        width = std.num.min(width - PAD_INNER - BT_DOT, view_text_w(d.name, TYPE_ROW, 1) + 2.0)
         let dot = ui.Rect.new(ROW_TEXT_X + width + PAD_INNER, cy - BT_DOT * 0.5, BT_DOT, BT_DOT)
         view_fill(mut vs, dot, clip, BT_DOT * 0.5, vs.th.ink_color(Ink.Ok, State.Rest, 1.0))
     }
     let title = ui.Rect.new(ROW_TEXT_X, cy - 10.5, width, 21.0)
-    view_ink_text(mut vs, title, clip, d.name, TYPE_ROW, 1, 0, if is_sel { Ink.Title } else { Ink.Text }, st)
+    view_raw_ink_text(mut vs, title, clip, d.name, TYPE_ROW, 1, 0, if is_sel { Ink.Title } else { Ink.Text }, st)
 }
 
 priv fn bluetooth_primer(detail_denied: bool, platform: Platform) -> PermissionPrimer {

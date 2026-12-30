@@ -24,7 +24,7 @@ priv fn pop_footer_hint(mut vs: LauncherViewState, lay: PopLayout, edge: f32, fy
     lx
 }
 
-priv fn pop_item_title(mut vs: LauncherViewState, lay: PopLayout, icon_path: str, symbol: str, title: str, right: f32, clip: ui.Rect) needs { TextMeasure } {
+priv fn pop_item_title(mut vs: LauncherViewState, lay: PopLayout, icon_path: str, symbol: str, title: str, right: f32, clip: ui.Rect, title_ui: bool) needs { TextMeasure } {
     let y = (POP_INPUT_H - 20.0) * 0.5
     let icon_r = lay.place(POP_SPINE_X, (REC_LINE_H - 14.0) * 0.5, 14.0, 14.0)
     if icon_path.len() > 0 {
@@ -33,11 +33,16 @@ priv fn pop_item_title(mut vs: LauncherViewState, lay: PopLayout, icon_path: str
         view_emit_icon(mut vs, icon_r, clip, symbol, ICON_SF_SYMBOL | RUN_OV, 1, 12.0, IconTint.Role { ink: Ink.Quiet, state: State.Rest })
     }
     let name_w = right - lay.ox - REC_HINTS_GAP - POP_TEXT_X
-    view_text(mut vs, lay.place(POP_TEXT_X, y, name_w, 20.0), clip, view_fit_text_lang(vs.lang, title, name_w, TYPE_UI, 1), size: TYPE_UI, weight: 1, align: RUN_OV, ink: Ink.Text)
+    let fitted = if title_ui { view_fit_text_lang(vs.lang, title, name_w, TYPE_UI, 1) } else { view_fit_text(title, name_w, TYPE_UI, 1) }
+    if title_ui {
+        view_text(mut vs, lay.place(POP_TEXT_X, y, name_w, 20.0), clip, fitted, size: TYPE_UI, weight: 1, align: RUN_OV, ink: Ink.Text)
+    } else {
+        view_raw_text(mut vs, lay.place(POP_TEXT_X, y, name_w, 20.0), clip, fitted, TextOptions { size: TYPE_UI, weight: 1, align: RUN_OV, ink: Ink.Text })
+    }
 }
 
 priv fn view_emit_hotkey_recorder(mut vs: LauncherViewState, rec: HotkeyRecorderState, lay: PopLayout, clip: ui.Rect) needs { TextMeasure } {
-    pop_item_title(mut vs, lay, rec.icon_path, rec.symbol, rec.title, lay.ox + POP_W, clip)
+    pop_item_title(mut vs, lay, rec.icon_path, rec.symbol, rec.title, lay.ox + POP_W, clip, rec.key.starts_with("cmd:") || rec.key.starts_with("setting:"))
     let chord = rec.chord()
     let y = hotkey_recorder_caps_y(rec)
     if chord.len() > 0 {

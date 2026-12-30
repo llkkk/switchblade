@@ -106,11 +106,11 @@ priv fn view_emit_audio_row(mut vs: LauncherViewState, d: AudioDevice, ry: f32, 
     let wt: u8 = if d.is_default { 1 } else { 0 }
     let ord = if d.dup_ordinal > 0 { "${d.dup_ordinal}" } else { "" }
     let ord_gap: f32 = if ord.len() > 0 { 4.0 } else { 0.0 }
-    let ord_w: f32 = if ord.len() > 0 { view_text_w_lang(vs.lang, ord, TYPE_ROW, WEIGHT_TABULAR.to_u64()) + 4.0 } else { 0.0 }
+    let ord_w: f32 = if ord.len() > 0 { view_text_w(ord, TYPE_ROW, WEIGHT_TABULAR.to_u64()) + 4.0 } else { 0.0 }
     let avail = check.x - INSET_OUTER - name_x - ord_w - ord_gap
-    let name_w = view_text_w_lang(vs.lang, d.name, TYPE_ROW, wt.to_u64()) + 2.0
+    let name_w = view_text_w(d.name, TYPE_ROW, wt.to_u64()) + 2.0
     let name_box = std.num.min(name_w, avail)
-    view_ink_text(mut vs, ui.Rect { x: name_x, y: cy - 10.5, w: name_box, h: 21.0 }, clip, d.name, TYPE_ROW, wt, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
+    view_raw_ink_text(mut vs, ui.Rect { x: name_x, y: cy - 10.5, w: name_box, h: 21.0 }, clip, d.name, TYPE_ROW, wt, 0, if is_sel { Ink.Title } else { Ink.Text }, if is_sel { State.Selected } else { State.Rest })
     if ord.len() > 0 {
         view_ink_text(mut vs, ui.Rect { x: name_x + name_box + ord_gap, y: cy - 10.5, w: ord_w, h: 21.0 }, clip, ord, TYPE_ROW, WEIGHT_TABULAR, 0, if is_sel { Ink.Quiet } else { Ink.Faint }, State.Rest)
     }

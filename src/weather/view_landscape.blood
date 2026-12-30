@@ -145,10 +145,10 @@ priv fn view_landscape(mut vs: LauncherViewState, w: WeatherState, s: WeatherSce
     let mid_w = std.num.max(PANEL_W - SPINE_X - WX_FACTS_W - 24.0 - mid_x, 60.0)
     let is_current = w.query_city.len() == 0
     let city_max_w = if is_current { std.num.max(mid_w - 16.0, 40.0) } else { mid_w }
-    let city_txt = view_fit_text_lang(vs.lang, weather_city(w.location_label), city_max_w, 15.0, 2)
-    view_text(mut vs, ui.Rect.new(mid_x, WX_ROW_A_Y, city_max_w, 20.0), clip, city_txt, size: 15.0, weight: 2, ink: Ink.Title, state: State.Selected)
+    let city_txt = view_fit_text(weather_city(w.location_label), city_max_w, 15.0, 2)
+    view_raw_text(mut vs, ui.Rect.new(mid_x, WX_ROW_A_Y, city_max_w, 20.0), clip, city_txt, TextOptions { size: 15.0, weight: 2, ink: Ink.Title, state: State.Selected })
     if is_current {
-        let cw = view_text_w_lang(vs.lang, city_txt, 15.0, 2)
+        let cw = view_text_w(city_txt, 15.0, 2)
         view_emit_icon(mut vs, ui.Rect.new(mid_x + cw + 5.0, WX_ROW_A_Y + 4.5, 10.5, 10.5), clip, "location.fill", ICON_SF_SYMBOL, 1, 9.5, IconTint.Role { ink: Ink.Quiet, state: State.Rest })
     }
 
